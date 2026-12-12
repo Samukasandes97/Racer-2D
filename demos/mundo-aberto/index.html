@@ -569,7 +569,7 @@ function initAudio(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{AC=new C()}catch(e){return}
   A={ready:false,L:{},B:{}};
-  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow'];
+  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow','f_apito'];
   Promise.all(names.map(n=>fetch('audio/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{A.B[n]=buf}))).then(()=>{
     A.lp=AC.createBiquadFilter();A.lp.type='lowpass';A.lp.frequency.value=16000;A.lp.connect(AC.destination);
     A.mst=AC.createGain();A.mst.gain.value=1;A.mst.connect(A.lp);
@@ -577,6 +577,7 @@ function initAudio(){
       const src=AC.createBufferSource();src.buffer=A.B[n];src.loop=true;
       const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(A.mst);src.start();A.L[n]={src,g};
     }
+    {const src=AC.createBufferSource();src.buffer=A.B.f_apito;src.loop=true;const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(AC.destination);src.start();A.wh={src,g}}   // assobio da turbina (loop de 3,6 kHz isolado do audio dele; a altura sobe com a pressao)
     A.ready=true;
   }).catch(()=>{});
 }
@@ -613,6 +614,10 @@ function audioUpdate(){
     if(rt[k])A.L[k].src.playbackRate.setTargetAtTime(rt[k],T,.05);
   }
   A.lp.frequency.setTargetAtTime(2200+thr*13800,T,.08);
+  if(A.wh){   // assobio: tom e volume acompanham a pressao da turbina (curva de altura medida no assobio que ele enviou: 2,2 kHz -> 5,3 kHz)
+    const b=clamp(TB.b,0,1),X=[0,.15,.3,.45,.6,.75,.9,1],Y=[.60,.74,.85,1,1.15,1.39,1.48,1.48];let j=0;while(j<6&&b>X[j+1])j++;
+    const rate=Y[j]+(Y[j+1]-Y[j])*(b-X[j])/(X[j+1]-X[j]);
+    A.wh.src.playbackRate.setTargetAtTime(rate,T,.04);A.wh.g.gain.setTargetAtTime(on*Math.pow(b,1.4)*.55,T,.05)}
 }
 ['pointerdown','keydown'].forEach(ev2=>addEventListener(ev2,initAudio));
 
