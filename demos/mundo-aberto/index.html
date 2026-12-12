@@ -512,7 +512,7 @@ function update(dt){
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
   {const tgtB=(key.a&&!key.b)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
    TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));                    // turbina enche devagar (lag) e esvazia rapido
-   if(TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){ev.push('cut');TB.blow=.35}   // alivio (blow-off) ao tirar o pe
+   if(TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){TB.blow=.35}   // alivio (blow-off) ao tirar o pe
    TB.was=Math.max(TB.b,TB.was-dt*.6);TB.blow=Math.max(0,TB.blow-dt);
    const tp=(key.a&&!key.b)?TB.b:-.45*(1-clamp(TB.b*2,0,1))-.1*TB.blow;TB.p+=(tp-TB.p)*Math.min(1,dt*10)}
   physics(dt,sg,pct);engine(dt);hud.innerHTML=Math.round(spd/MAXSPD*KMH)+'<small>km/h</small><br>'+(WORLD?'<small>'+String(Math.floor(TOD.h)).padStart(2,'0')+':'+String(Math.floor(TOD.h%1*60)).padStart(2,'0')+'</small> ':'')+Math.round(rpm/10)*10+'<small>rpm · '+(gear+1)+'ª'+(manual?' M':'')+'</small><br><small>turbo '+(TB.p>=0?'+':'')+TB.p.toFixed(2)+' bar</small>';
