@@ -20,6 +20,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .tg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .main{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .gl,.gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html,body{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none}
 button{display:grid;place-items:center;padding:0;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
 button svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tg button{width:46px;height:46px;border-radius:50%}
@@ -486,7 +487,7 @@ function update(dt){
   const sg=segAt(pos),pct=spd/MAXSPD;
   pos=(pos+dt*spd)%TRACK;
   const dx=dt*2*pct;
-  const inp=wheelOn?clamp(wAng/270,-1,1):key.r-key.l;
+  const inp=(key.l||key.r)?key.r-key.l:(wheelOn?clamp(wAng/270,-1,1):0);
   steer+=(inp-steer)*Math.min(1,dt*(view==='cab'?4.5:7));
   // derrapagem: segurou a curva por muito tempo em velocidade -> o carro escorrega de lado (drift); soltar ou contra-esterçar recupera
   if(inp!==0){if(Math.sign(inp)===holdDir)holdT+=dt;else{holdDir=Math.sign(inp);holdT=0}}else holdT=Math.max(0,holdT-dt*3);
@@ -1116,9 +1117,10 @@ requestAnimationFrame(tick);
 window.__test={get w(){return {x:wx,z:wz,hd,gy,vl,om,spd:spd/MAXSPD*KMH,slip,crash:crashT}},setW:(x,z,h,sp)=>{wx=x;wz=z;hd=h;spd=sp/KMH*MAXSPD;vl=0;om=0},get hw(){return hw},pend,set view(v){view=v},get wheelA(){return wheelA},nitro,wiper,DROPS,BODY,WH,get slip(){return slip},get lvl(){return lvl},step,render,set:(p,x,s)=>{pos=p;px=x;spd=s},key};
 // ---------- controles ----------
 const hold=(id,k)=>{const b=document.getElementById(id);
-  const on=e=>{e.preventDefault();key[k]=1;b.classList.add('on');msg.style.opacity=0};
-  const off=()=>{key[k]=0;b.classList.remove('on')};
-  b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))};
+  let pid=null;                                              // cada botao segue o seu proprio dedo (multitoque: acelerar + virar ao mesmo tempo)
+  const on=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(e.pointerId)}catch(_){}key[k]=1;b.classList.add('on');msg.style.opacity=0};
+  const off=e=>{if(e&&pid!==null&&e.pointerId!==pid)return;pid=null;key[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off))};
 {const cvs=document.getElementById('c'),cp=e=>{const r=cvs.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
  cvs.addEventListener('pointerdown',e=>{if(!mmOn||!WORLD)return;const[x,y]=cp(e);
   if(!mmBig){if(Math.hypot(x-40,y-40)<=36){mmBig=true;mmFollow=true;mmBz=3}return}
@@ -1143,9 +1145,13 @@ addEventListener('keyup',e=>{if(km[e.key])key[km[e.key]]=0});
 // toque no palco: metade esquerda/direita
 const st=document.getElementById('stage');
 const side=e=>{const r=st.getBoundingClientRect();return e.clientX<r.left+r.width/2?'l':'r'};
-let tk=null;
-st.addEventListener('pointerdown',e=>{tk=side(e);key[tk]=1;msg.style.opacity=0});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>st.addEventListener(ev,()=>{if(tk){key[tk]=0;tk=null}}));
+let tk=null,tkId=null;
+st.addEventListener('pointerdown',e=>{if(tk){key[tk]=0}tk=side(e);tkId=e.pointerId;key[tk]=1;msg.style.opacity=0;try{st.setPointerCapture(e.pointerId)}catch(_){}});
+['pointerup','pointercancel'].forEach(ev=>st.addEventListener(ev,e=>{if(tk&&e.pointerId===tkId){key[tk]=0;tk=null;tkId=null}}));
+// multitoque: nada de zoom por pinca, menu de segurar ou rolagem derrubando os comandos
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+['gesturestart','gesturechange','gestureend','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 const tg=(id,fn)=>{const b=document.getElementById(id);b.onclick=()=>{const v=fn();b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}};
 tg('tf',()=>filt=!filt);tg('tg',()=>manual=!manual);tg('ta',()=>antilag=!antilag);tg('tv',()=>{view=view==='cab'?'ext':'cab';return view==='cab'});tg('tw',()=>wiper.on=!wiper.on);tg('td',()=>defog.on=!defog.on);tg('tl',()=>lightsOn=!lightsOn);tg('ti',()=>dashOn=!dashOn);tg('tt',()=>{TOD.h=(TOD.h+3)%24;return false});tg('to',()=>domeOn=!domeOn);tg('th',()=>hazard=!hazard);
 addEventListener('keydown',e=>{if(e.key==='l'||e.key==='L')document.getElementById('tl').click();if(!e.repeat&&(e.key==='f'||e.key==='F'))toggleFoot();if(!e.repeat&&(e.key==='m'||e.key==='M'))document.getElementById('tm').click();if(e.key==='h'||e.key==='H')document.getElementById('th').click();if(e.key==='t'||e.key==='T')document.getElementById('tt').click();if(e.key==='i'||e.key==='I')document.getElementById('ti').click();if(e.key==='o'||e.key==='O')document.getElementById('to').click();if(!e.repeat&&(e.key==='e'||e.key==='E'))shiftTo(1);if(!e.repeat&&(e.key==='z'||e.key==='Z'))shiftTo(-1);if(e.key==='c'||e.key==='C')document.getElementById('tv').click();if(e.key==='q'||e.key==='Q')document.getElementById('tw').click();if(e.key==='Shift'||e.key==='n'||e.key==='N')key.n=1});addEventListener('keyup',e=>{if(e.key==='Shift'||e.key==='n'||e.key==='N')key.n=0});tg('ts',()=>{soundOn=!soundOn;return soundOn});tg('tr',()=>rainOn=!rainOn);
