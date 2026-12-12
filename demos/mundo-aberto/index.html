@@ -327,7 +327,7 @@ const MAXSPD=SEG*60*.6,BRK=-MAXSPD/2.5,DEC=-MAXSPD/8,OFFD=-MAXSPD/2,OFFL=MAXSPD/
 // aceleracao em degrade: forte no comeco, suave perto do maximo (0 a 180 km/h em ~30 s)
 const accel=p=>MAXSPD*(.075*(1-p)+.0094);
 let pos=0,px=0,spd=0,steer=0,skyX=0,t=0,rainOn=true,filt=true;
-const TB={b:0,p:-.45,was:0,blow:0};   // turbina 55 mm (inducer 55 mm, media): enche a partir de ~2200 rpm, pico ~1,0 bar perto de 5000 rpm; manometro no painel
+const TB={kick:0,b:0,p:-.45,was:0,blow:0};   // turbina 55 mm (inducer 55 mm, media): enche a partir de ~2200 rpm, pico ~1,0 bar perto de 5000 rpm; manometro no painel
 const CARS=1.5,CARW=.62;let pitS=0;const key={l:0,r:0,b:0,a:0,d:0,n:0};const nitro={on:false,tank:1,k:0};
 let wAng=0,wheelOn=false,wDrag=null;                                  // volante de tela: -270..270 graus (1,5 volta, igual carro de verdade)
 (function(){const wp=document.getElementById('wp'),sv=document.getElementById('wsv'),app=document.getElementById('app');
@@ -502,16 +502,18 @@ function update(dt){
   if(Math.abs(steer)>.55){sigDir=Math.sign(steer);sigT=2.2}else sigT=Math.max(0,sigT-dt);
   skyX+=dt*pct*sg.curve*90;
   const off=Math.abs(px)>1.05;
-  if(key.b)spd+=BRK*dt;else if(key.a)spd+=accel(spd/MAXSPD)*gearK()*(1+.45*Math.max(0,TB.b))*dt;else spd+=DEC*dt;
+  if(key.b)spd+=BRK*dt;else if(key.a)spd+=accel(spd/MAXSPD)*gearK()*torqueK()*dt;else spd+=DEC*dt;
   if(off&&spd>OFFL)spd+=OFFD*dt;
   if(key.n&&nitro.tank>0&&spd>MAXSPD*.05){nitro.on=true;spd+=MAXSPD*.10*dt}else nitro.on=false;
   nitro.tank=clamp(nitro.tank+(nitro.on?-.22:.07)*dt,0,1);nitro.k+=((nitro.on?1:0)-nitro.k)*Math.min(1,dt*(nitro.on?3:.7));
-  px=clamp(px,-2.2,2.2);spd=clamp(spd,0,MAXSPD*(1+.22*nitro.k+.05*TB.b));
+  px=clamp(px,-2.2,2.2);spd=clamp(spd,0,MAXSPD*(1+.22*nitro.k+.14*TB.b));
   if(WORLD){px=0;vxl=0}
   if(manual&&!nitro.on){const cap=GEARMAX[gear]/KMH*MAXSPD*1.02;if(spd>cap)spd=Math.max(cap,spd-MAXSPD*.35*dt)}   // freio-motor da marcha
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
   {const tgtB=(key.a&&!key.b&&shiftT<=0&&!pend.d)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
-   TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));                    // turbina enche devagar (lag) e esvazia rapido
+   const b0=TB.b;TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));
+   if(b0<.38&&TB.b>=.38&&key.a){TB.kick=1;physKick(-7)}   // turbina entrou: chute de torque + corpo do carro afunda atras
+   TB.kick=Math.max(0,TB.kick-dt*1.3);                    // turbina enche devagar (lag) e esvazia rapido
    if(key.a)TB.lock=0;if(!TB.lock&&TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){ev.push('f_blow');TB.bv=TB.was;TB.lock=1;TB.blow=.35}   // alivio (blow-off) ao tirar o pe
    TB.was=Math.max(TB.b,TB.was-dt*.6);TB.blow=Math.max(0,TB.blow-dt);
    const tp=(key.a&&!key.b)?TB.b:-.45*(1-clamp(TB.b*2,0,1))-.1*TB.blow;TB.p+=(tp-TB.p)*Math.min(1,dt*10)}
@@ -529,6 +531,15 @@ const FSL=[28.0,31.6,35.4,39.9,44.9,50.5,56.9,64.0]; // tom (Hz) medido em cada 
 const HZ_PER_RPM=FSL[0]/RPM0;
 let manual=false,antilag=true,alT=0,alR=0,alN=0,gear=0,rpm=900,shiftT=0,thr=0,thrPrev=0,soundOn=true,AC=null,A=null;const ev=[];
 const vkmh=()=>spd/MAXSPD*KMH;
+// ---- torque: motor aspirado fraco em baixa + turbina 55 mm. Abaixo de ~3000 rpm quase nao tem pressao (lag); ao "entrar" a turbina (~3800-4500 rpm)
+// vem o chute de torque (TB.kick); com pressao cheia o carro empurra bem mais forte ate o corte.
+const sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function torqueK(){
+  const na=.72+.28*sst(1800,4800,rpm);                 // curva do motor sem turbo
+  const turbo=1+1.35*Math.pow(clamp(TB.b,0,1.1),1.2);   // ate +135% com pressao cheia (55 mm)
+  const kick=1+1.1*TB.kick;                              // chute quando a turbina entra
+  return na*turbo*kick*(1-.06*sst(7000,7700,rpm));       // cai um pouco perto do corte
+}
 function engine(dt){
   const v=vkmh();
   thr+=((key.a&&!key.b?1:0)-thr)*Math.min(1,dt*8);
@@ -544,8 +555,8 @@ function engine(dt){
   if(alT>0){alT-=dt;if(thr>.6)alT=0;else{target=Math.max(target,alR*(.5+.5*alT/1.3));}}
   rpm+=(target-rpm)*Math.min(1,dt*(shiftT>0?7:(thr>.5?12:5)));
   rpm=clamp(rpm,850,RPMHI+60);
-  if(thrPrev>.7&&thr<.5&&rpm>4500){if(antilag){alT=1.3;alR=rpm;alN=0;bfBurst(rpm)}else if(rpm>5000)ev.push(rpm>6000?'f_pop':'cut')}   // tirou o pe: pipocos em alta, queda de giro do Civic em media
-  thrPrev=thr;
+  if(thr>.7)liftArm=1;if(liftArm&&thr<.5){liftArm=0;if(rpm>4500){if(antilag){alT=1.3;alR=rpm;alN=0;bfBurst(rpm)}else if(rpm>5000)ev.push(rpm>6000?'f_pop':'cut')}}   // tirou o pe: pipocos em alta, queda de giro do Civic em media
+  thrPrev=thr;limiterPops(dt);
   if(A&&A.ready)audioUpdate();
 }
 const pend={d:0,age:0};   // troca pedida: so vale quando a mao chega na alavanca (cockpit) ou apos ~0,2 s (camera de fora)
@@ -583,12 +594,20 @@ function initAudio(){
 }
 // ---- backfire (estouros do escapamento, audio dele cortado em 4 estouros) e alivio/flutter da turbina, sincronizados com as trocas de marcha
 const BFQ=[],FLQ=[];let bfLast=-1;
+let BFB=null;function bfBus(){if(!BFB){BFB=AC.createDynamicsCompressor();BFB.threshold.value=-10;BFB.ratio.value=8;BFB.attack.value=.001;BFB.release.value=.12;const o=AC.createGain();o.gain.value=1.25;BFB.connect(o);o.connect(AC.destination)}return BFB}
+let limN=0,limB=0,liftArm=0;
+function limiterPops(dt){   // perto/no corte de giro: sequencias de estouros irregulares (rajadas de 2-5 + pausas variaveis)
+  const near=rpm>RPMHI-1000&&thr>.3&&!nitro.on&&antilag,lim=rpm>RPMHI-130;
+  if(!near){limN=0;limB=0;return}
+  limN-=dt;if(limN>0)return;
+  bfPop(lim?.85+Math.random()*.5:.55+.4*clamp((rpm-(RPMHI-1000))/870,0,1)*Math.random()+.2);
+  if(--limB>0)limN=.03+Math.random()*.06;else{limB=lim?2+((Math.random()*4)|0):1+((Math.random()*2)|0);limN=.1+Math.random()*(lim?.28:.45)}}
 function bfPop(v,rate){if(!A||!A.ready||!soundOn)return;const k=(()=>{let n;do{n=(Math.random()*4)|0}while(n===bfLast);return bfLast=n})();
-  const src=AC.createBufferSource();src.buffer=A.B['f_bf'+k];src.playbackRate.value=rate||(.92+Math.random()*.2);const g=AC.createGain();g.gain.value=clamp(v,0,1.2);src.connect(g);g.connect(AC.destination);src.start();
+  const src=AC.createBufferSource();src.buffer=A.B['f_bf'+k];src.playbackRate.value=rate||(.92+Math.random()*.2);const g=AC.createGain();g.gain.value=clamp(v*1.9,0,3);src.connect(g);g.connect(bfBus());src.start();
   popFlash=.12;physKick(.6+.8*v)}
 function bfBurst(r,minN){   // baixa: 1-2 estouros; media: 2-3; alta: 3-4 (as vezes 5)
-  if(!A||!A.ready)return;const T=AC.currentTime;let n=r<3500?1+(Math.random()<.5?1:0):r<5500?2+(Math.random()<.5?1:0):3+(Math.random()<.45?1:0)+(Math.random()<.12?1:0);
-  n=Math.max(n,minN||1);let t=T+.02;const base=.55+.45*clamp(r/7000,0,1);
+  if(!A||!A.ready)return;const T=AC.currentTime;let n=r<3500?2+(Math.random()<.5?1:0):r<5500?3+(Math.random()<.5?1:0):4+(Math.random()<.5?1:0)+(Math.random()<.2?1:0);
+  n=Math.max(n,minN||1);let t=T+.02;const base=.8+.5*clamp(r/7000,0,1);
   for(let i=0;i<n;i++){BFQ.push({t,v:base*(1-.1*i)*(.85+Math.random()*.3)});t+=.05+Math.random()*.12+(i>1?.04:0)}}
 function bfDownshift(){if(!antilag)return;const base=Math.max(900,vkmh()/GEARMAX[gear]*RPMHI);bfBurst(Math.max(rpm,base))}
 function turboRelief(){   // troca de marcha com a turbina cheia: alivio + flutter, a pressao cai e depois enche de novo
@@ -622,7 +641,6 @@ function audioUpdate(){
   for(const k in w)if(k[0]==='s')w[k]*=1-.7*hs;
   w.f_acc=Math.sqrt(hs)*(1-lim);w.f_lim=lim;rt.f_acc=clamp(rpm/6400,.9,1.2);
   // no limite (velocidade final): corte de giro + pipocos aleatorios, que tambem sacodem o carro
-  if(lim&&on){if(!(A.nextPop>T))A.nextPop=T+.3;if(T>=A.nextPop){bfPop(.55+Math.random()*.45);A.nextPop=T+.25+Math.random()*.7;physKick(1.6)}}
   let m=on*(.45+.55*thr);                               // pe no acelerador = som cheio; sem acelerar = freio-motor
   if(shiftT>0&&gear>0)m*=.15;                           // embreagem: corte rapido do som na troca
   for(const k in A.L){

@@ -120,3 +120,9 @@
 - Audio do usuario (freesound backfire) cortado em 4 estouros (`audio/f_bf0..3.wav`); `bfBurst(rpm)`: baixa 1-2, media 2-3, alta 3-4 (as vezes 5), espacamento e tom variados.
 - Disparo na REDUCAO de marcha (auto e manual) e ao tirar o pe em giro alto (so com anti-lag ligado).
 - Troca para cima com turbina cheia: `turboRelief()` toca o alivio dele (f_blow, intacto) + 2 flutters curtos; pressao cai junto com a troca (alvo 0 durante `shiftT`) e enche de novo depois.
+
+## Torque da turbina 55 mm + backfire em evidencia (dez/2026)
+- `torqueK()`: curva do motor aspirado (fraco abaixo de ~3000 rpm) x turbina (ate +135% com pressao cheia) x "chute" (`TB.kick`) quando a pressao entra (~0,38 bar) + afundada do corpo. 0-100 km/h: 7,7 s -> 5,7 s; 0-140: 12,7 -> 9,4 s. Velocidade maxima sobe com a pressao (+14%).
+- Backfire: volume ~2x via compressor proprio (`bfBus`), rajadas maiores (baixa 2-3, media 3-4, alta 4-6).
+- Corte de giro (`limiterPops`): a partir de ~6700 rpm com acelerador, rajadas irregulares de 1-5 estouros com pausas variaveis, mais intensas no corte (so com anti-lag ligado).
+- Bug antigo corrigido: o gatilho de "tirou o pe" nunca disparava em fps alto (exigia a queda do acelerador em um unico quadro); agora usa trava (`liftArm`).
