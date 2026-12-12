@@ -510,7 +510,7 @@ function update(dt){
   if(WORLD){px=0;vxl=0}
   if(manual&&!nitro.on){const cap=GEARMAX[gear]/KMH*MAXSPD*1.02;if(spd>cap)spd=Math.max(cap,spd-MAXSPD*.35*dt)}   // freio-motor da marcha
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
-  {const tgtB=(key.a&&!key.b)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
+  {const tgtB=(key.a&&!key.b&&shiftT<=0&&!pend.d)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
    TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));                    // turbina enche devagar (lag) e esvazia rapido
    if(key.a)TB.lock=0;if(!TB.lock&&TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){ev.push('f_blow');TB.bv=TB.was;TB.lock=1;TB.blow=.35}   // alivio (blow-off) ao tirar o pe
    TB.was=Math.max(TB.b,TB.was-dt*.6);TB.blow=Math.max(0,TB.blow-dt);
@@ -536,15 +536,15 @@ function engine(dt){
   if(shiftT>0)shiftT-=dt;
   else if(!manual){
     const r=v/GEARMAX[gear]*RPMHI;
-    if(r>7300&&gear<4){gear++;shiftT=.45;ev.push('f_shift');physKick(-6);shiftArm.t=1;if(antilag&&thr>.5){alT=.7;alR=rpm}}
-    else if(gear>0&&r<3000){gear--;shiftT=.3;ev.push('f_blip');physKick(4);shiftArm.t=1}
+    if(r>7300&&gear<4){gear++;shiftT=.45;ev.push('f_shift');physKick(-6);shiftArm.t=1;turboRelief()}
+    else if(gear>0&&r<3000){gear--;shiftT=.3;ev.push('f_blip');physKick(4);shiftArm.t=1;bfDownshift()}
   }
   const base=Math.max(900,v/GEARMAX[gear]*RPMHI);
   let target=(v<8&&key.a)?3400:base;
-  if(alT>0){alT-=dt;if(thr>.6)alT=0;else{target=Math.max(target,alR*(.5+.5*alT/1.3));alN-=dt;if(alN<=0){ev.push(Math.random()<.55?'f_pop':'f_blip');popFlash=.12;physKick(.7);alN=.07+Math.random()*.16}}}
+  if(alT>0){alT-=dt;if(thr>.6)alT=0;else{target=Math.max(target,alR*(.5+.5*alT/1.3));}}
   rpm+=(target-rpm)*Math.min(1,dt*(shiftT>0?7:(thr>.5?12:5)));
   rpm=clamp(rpm,850,RPMHI+60);
-  if(thrPrev>.7&&thr<.5&&rpm>4500){if(antilag){alT=1.3;alR=rpm;alN=0}else if(rpm>5000)ev.push(rpm>6000?'f_pop':'cut')}   // tirou o pe: pipocos em alta, queda de giro do Civic em media
+  if(thrPrev>.7&&thr<.5&&rpm>4500){if(antilag){alT=1.3;alR=rpm;alN=0;bfBurst(rpm)}else if(rpm>5000)ev.push(rpm>6000?'f_pop':'cut')}   // tirou o pe: pipocos em alta, queda de giro do Civic em media
   thrPrev=thr;
   if(A&&A.ready)audioUpdate();
 }
@@ -556,7 +556,7 @@ function shiftTo(d){
 }
 function commitShift(){
   const d=Math.sign(pend.d);pend.d-=d;pend.age=0;gear+=d;shiftT=.3;shiftArm.t=1;ev.push(d>0?'f_shift':'f_blip');physKick(d>0?-5:3);
-  if(d>0&&antilag&&thr>.5&&rpm>5500){alT=.7;alR=rpm}
+  if(d>0)turboRelief();else bfDownshift();
 }
 function gearK(){
   if(!manual)return 1;if(shiftT>0||pend.d)return 0;   // embreagem pisada: sem tração até a marcha entrar
@@ -569,7 +569,7 @@ function initAudio(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{AC=new C()}catch(e){return}
   A={ready:false,L:{},B:{}};
-  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow','f_apito'];
+  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow','f_apito','f_bf0','f_bf1','f_bf2','f_bf3'];
   Promise.all(names.map(n=>fetch('audio/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{A.B[n]=buf}))).then(()=>{
     A.lp=AC.createBiquadFilter();A.lp.type='lowpass';A.lp.frequency.value=16000;A.lp.connect(AC.destination);
     A.mst=AC.createGain();A.mst.gain.value=1;A.mst.connect(A.lp);
@@ -581,6 +581,21 @@ function initAudio(){
     A.ready=true;
   }).catch(()=>{});
 }
+// ---- backfire (estouros do escapamento, audio dele cortado em 4 estouros) e alivio/flutter da turbina, sincronizados com as trocas de marcha
+const BFQ=[],FLQ=[];let bfLast=-1;
+function bfPop(v,rate){if(!A||!A.ready||!soundOn)return;const k=(()=>{let n;do{n=(Math.random()*4)|0}while(n===bfLast);return bfLast=n})();
+  const src=AC.createBufferSource();src.buffer=A.B['f_bf'+k];src.playbackRate.value=rate||(.92+Math.random()*.2);const g=AC.createGain();g.gain.value=clamp(v,0,1.2);src.connect(g);g.connect(AC.destination);src.start();
+  popFlash=.12;physKick(.6+.8*v)}
+function bfBurst(r,minN){   // baixa: 1-2 estouros; media: 2-3; alta: 3-4 (as vezes 5)
+  if(!A||!A.ready)return;const T=AC.currentTime;let n=r<3500?1+(Math.random()<.5?1:0):r<5500?2+(Math.random()<.5?1:0):3+(Math.random()<.45?1:0)+(Math.random()<.12?1:0);
+  n=Math.max(n,minN||1);let t=T+.02;const base=.55+.45*clamp(r/7000,0,1);
+  for(let i=0;i<n;i++){BFQ.push({t,v:base*(1-.1*i)*(.85+Math.random()*.3)});t+=.05+Math.random()*.12+(i>1?.04:0)}}
+function bfDownshift(){if(!antilag)return;const base=Math.max(900,vkmh()/GEARMAX[gear]*RPMHI);bfBurst(Math.max(rpm,base))}
+function turboRelief(){   // troca de marcha com a turbina cheia: alivio + flutter, a pressao cai e depois enche de novo
+  if(!A||!A.ready)return;const b=clamp(TB.b,0,1);if(b<.25)return;
+  ev.push('f_blow');TB.bv=b;TB.lock=1;TB.blow=.35;TB.was=0;
+  const T=AC.currentTime;FLQ.push({t:T+.13,v:.55*b,r:1.06},{t:T+.24,v:.35*b,r:1.12});TB.b*=.25}
+function flutterPlay(v,r){const src=AC.createBufferSource();src.buffer=A.B.f_blow;src.playbackRate.value=r;const g=AC.createGain(),T=AC.currentTime;g.gain.setValueAtTime(v,T);g.gain.linearRampToValueAtTime(0,T+.22);src.connect(g);g.connect(AC.destination);src.start(T,0,.25)}
 function oneShot(n,vol){
   if(n==='f_pop'||n==='f_blip')popFlash=.1;
   const src=AC.createBufferSource();src.buffer=A.B[n];const g=AC.createGain();g.gain.value=vol;
@@ -588,6 +603,8 @@ function oneShot(n,vol){
 }
 function audioUpdate(){
   const T=AC.currentTime,on=soundOn?1:0;
+  while(BFQ.length&&BFQ[0].t<=T){const q=BFQ.shift();if(on)bfPop(q.v)}
+  while(FLQ.length&&FLQ[0].t<=T){const q=FLQ.shift();if(on)flutterPlay(q.v,q.r)}
   while(ev.length){const e=ev.shift();if(on)oneShot(e,e==='f_shift'?.7+.5*clamp((rpm-4000)/3500,0,1):e==='f_blow'?.45+.5*clamp(TB.bv||0,0,1):.95)}
   const P=rpm*HZ_PER_RPM;                               // tom desejado (Hz)
   const w={};for(const k in A.L)w[k]=0;const rt={};
@@ -605,7 +622,7 @@ function audioUpdate(){
   for(const k in w)if(k[0]==='s')w[k]*=1-.7*hs;
   w.f_acc=Math.sqrt(hs)*(1-lim);w.f_lim=lim;rt.f_acc=clamp(rpm/6400,.9,1.2);
   // no limite (velocidade final): corte de giro + pipocos aleatorios, que tambem sacodem o carro
-  if(lim&&on){if(!(A.nextPop>T))A.nextPop=T+.3;if(T>=A.nextPop){oneShot(Math.random()<.35?'f_pop':'f_blip',.55+Math.random()*.45);A.nextPop=T+.25+Math.random()*.7;physKick(1.6)}}
+  if(lim&&on){if(!(A.nextPop>T))A.nextPop=T+.3;if(T>=A.nextPop){bfPop(.55+Math.random()*.45);A.nextPop=T+.25+Math.random()*.7;physKick(1.6)}}
   let m=on*(.45+.55*thr);                               // pe no acelerador = som cheio; sem acelerar = freio-motor
   if(shiftT>0&&gear>0)m*=.15;                           // embreagem: corte rapido do som na troca
   for(const k in A.L){
@@ -954,7 +971,7 @@ function cabUpdate(dt){
   cabWX=cabX*.5-slip*26;cabWY=cabY*.9;cabRoll=BODY.r*.003-ay*.012;
   armJx+=((-act*BODY.hv*.1)-armJx)*Math.min(1,dt*14);armJy+=((act*BODY.hv*.16)-armJy)*Math.min(1,dt*14);
   // nitro: chama no escape e estouros
-  if(nitro.on){popFlash=.1;if(Math.random()<dt*5){ev.push('f_pop');physKick(1.2)}}
+  if(nitro.on){popFlash=.1;if(Math.random()<dt*5){bfPop(.8);physKick(1.2)}}
   const bn=document.getElementById('bn');if(bn)bn.style.setProperty('--t',nitro.tank.toFixed(2));
   // para-brisa: gotas de chuva, limpador, neblina por dentro
   if(view==='cab'){

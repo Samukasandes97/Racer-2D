@@ -115,3 +115,8 @@
 - Multitoque (acelerar + virar ao mesmo tempo): cada botao segue o proprio dedo (captura de ponteiro), toque na tela tambem por dedo, bloqueio de zoom por pinca/menu de segurar/rolagem (que cancelavam os toques) e setas/teclas passam a vencer um volante de tela preso.
 - Alivio da turbina (blow-off): som enviado por ele (myinstants, cortado em 2,4 s com fade) em audio/f_blow.wav; toca uma vez ao soltar o acelerador depois de ter pressao (volume proporcional a pressao).
 - Assobio da turbina (audio dele): isolado so o assobio crescente (mascara espectral no tom e harmonicos), glissando aplainado em 3,6 kHz e emendado em loop (audio/f_apito.wav). No jogo, tom (0,6x a 1,48x, curva medida no assobio dele: 2,2 -> 5,3 kHz) e volume acompanham a pressao da turbina; alivio (f_blow) intacto.
+
+## Backfire sincronizado com as trocas (dez/2026)
+- Audio do usuario (freesound backfire) cortado em 4 estouros (`audio/f_bf0..3.wav`); `bfBurst(rpm)`: baixa 1-2, media 2-3, alta 3-4 (as vezes 5), espacamento e tom variados.
+- Disparo na REDUCAO de marcha (auto e manual) e ao tirar o pe em giro alto (so com anti-lag ligado).
+- Troca para cima com turbina cheia: `turboRelief()` toca o alivio dele (f_blow, intacto) + 2 flutters curtos; pressao cai junto com a troca (alvo 0 durante `shiftT`) e enche de novo depois.
