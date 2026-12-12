@@ -189,6 +189,27 @@ for j in range(GH0-40,GH0):
     if j>=GH0-14:
         m2=(o<.45);G[0,j][m2]=int(RH*1000);G[1:,j][:,m2]=-32768
     r=(o<.3)&(RD[j]==0);RD[j][r]=1
+# ---- ENTRADA da rodovia: via de acesso asfaltada (9 unidades ~ 215 m) a partir da rua transversal, com rampa suave, faixas e portico ----
+AP=9.0;za0=zs-AP
+def Ay(z):return .004+(RH-.004)*S(z-za0,0,AP)
+for j in range(int((za0-z0)/CELL)-2,GH0):
+    z=z0+(j+.5)*CELL
+    if z<za0-.15:continue
+    m=np.abs(Xc-BASE)<.5;G[0,j][m]=int(round(Ay(min(z,zs))*1000));G[1:,j][:,m]=-32768
+    RD[j][np.abs(Xc-BASE)<.45]=1;TP[j][m]=21
+io0,io1=int((BASE-.5-x0)/OS),int((BASE+.5-x0)/OS)+1;jo0,jo1=int((za0-.2-z0)/OS),int((zs+.05-z0)/OS)+1
+OB[jo0:jo1,io0:io1]=0
+for k in range(int(AP/dz)):
+    za,zb=za0+k*dz,za0+(k+1)*dz
+    def ap(oa,ob_,dy,tex):addq([(BASE+oa,Ay(za)+dy,za),(BASE+ob_,Ay(za)+dy,za),(BASE+ob_,Ay(zb)+dy,zb),(BASE+oa,Ay(zb)+dy,zb)],tex)
+    ap(-CAR,CAR,.0006,'asf');ap(CAR,SHO,.0004,'conc');ap(-SHO,-CAR,.0004,'conc')
+    for sg in(1,-1):ap(sg*(CAR-.008),sg*CAR,.0012,'bra')
+    if k%2==0:ap(-.004,.004,.0012,'bra')
+# portico "RODOVIA" sobre a entrada (pernas + viga + placa verde com faixa branca), 2 unidades antes do inicio
+zg=zs-2.0
+for sg in(1,-1):box(BASE+sg*.55,zg,.03,.03,RH,.27,'poste')
+box(BASE,zg,1.16,.02,.23,.30,'placa');box(BASE,zg-.012,.8,.006,.255,.265,'bra');box(BASE,zg-.012,.30,.006,.285,.292,'bra')
+for sg in(1,-1):obsbox(BASE+sg*.55,zg,.05,.05)
 # ---- escreve ----
 gb=G.tobytes();open(M+'/grid.wav','wb').write(gb[:12000000]);open(M+'/grid2.wav','wb').write(gb[12000000:]);TP.tofile(M+'/top.wav')
 np.packbits(RD.reshape(-1)).tofile(M+'/road.wav');np.packbits(OB.reshape(-1)).tofile(M+'/obs.wav')
@@ -213,4 +234,24 @@ if not v.get('ext'):
     v['edges'].append({'a':913,'b':n0,'w':.9,'p':[[-59.292,220.436],[xc(zs-.8),zs-.8]]+pts[:1]})
     v['edges'].append({'a':n0,'b':n0+1,'w':.9,'p':pts});v['ext']=True
     json.dump(v,open(M+'/vias.json','w'))
+# ---- limpa objetos (arvores, cercas) que ficam em cima da via de entrada nos tiles originais t_* (so triangulos acima do chao dentro do corredor) ----
+def limpar_corredor():
+    bx0,bx1,bz0,bz1=BASE-.58,BASE+.58,za0-.3,zs+.3;rem=0
+    for t in c['tiles']:
+        if not t['f'].startswith('t_'):continue
+        mn,ex=np.array(t['mn']),np.array(t['ext'])
+        if mn[0]>bx1 or mn[0]+ex[0]<bx0 or mn[2]>bz1 or mn[2]+ex[2]<bz0:continue
+        raw=open(M+'/'+t['f'],'rb').read();nv,ni=struct.unpack('<II',raw[:8]);o=8
+        q=np.frombuffer(raw,np.uint16,nv*3,o).reshape(-1,3);o+=nv*6;uv=raw[o:o+nv*4];o+=nv*4;sd=raw[o:o+nv];o+=nv+((4-nv%4)%4)
+        ind=np.frombuffer(raw,np.uint16,ni,o).reshape(-1,3)
+        P=mn+q/65535.0*ex;tri=P[ind];cen=tri.mean(1)
+        kill=(cen[:,0]>bx0)&(cen[:,0]<bx1)&(cen[:,2]>bz0)&(cen[:,2]<bz1)&(tri[:,:,1].max(1)>.02)
+        if not kill.any():continue
+        ind2=ind[~kill].reshape(-1).astype(np.uint16);rem+=int(kill.sum())
+        with open(M+'/'+t['f'],'wb') as f:
+            f.write(struct.pack('<II',nv,len(ind2)));f.write(q.tobytes());f.write(uv);f.write(sd);f.write(b'\0'*((4-nv%4)%4));f.write(ind2.tobytes())
+        t['ni']=int(len(ind2))
+    return rem
+print('triangulos removidos do corredor:',limpar_corredor())
+json.dump(c,open(M+'/tiles.json','w'))
 print('tiles r_:',nt,'GH',GH,'OH',OH,'z fim',ZE)

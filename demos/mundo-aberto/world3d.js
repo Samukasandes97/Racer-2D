@@ -69,6 +69,8 @@ Promise.all([fetch(MAP+'tiles.json').then(r=>r.json()),fetch(MAP+'grid.wav').the
 // area dirigivel (ruas + rampas); fora disso (praca, parque, terreno) e' barreira
 W3.road=function(x,z){const c=W3.cfg;if(!c)return true;const i=Math.floor((x-c.x0)/c.CELL),j=Math.floor((z-c.z0)/c.CELL);if(i<0||j<0||i>=c.GW||j>=c.GH)return false;const k=j*c.GW+i;return(W3.roadg[k>>3]>>(7-(k&7))&1)===1};
 W3.obs=function(x,z){const c=W3.cfg;if(!c)return false;const ix=Math.floor((x-c.x0)/c.OS),iz=Math.floor((z-c.z0)/c.OS);return ix>=0&&iz>=0&&ix<c.OW&&iz<c.OH&&(W3.obsg[(iz*c.OW+ix)>>3]>>(7-((iz*c.OW+ix)&7))&1)===1};
+// obstaculo ciente de camada: em cima de viaduto/ponte (carro bem acima do chao da camada 0) os obstaculos que vem do chao (pilares, fachadas sob o tabuleiro) nao valem
+W3.obsG=function(x,z,gy){if(!W3.obs(x,z))return false;const c=W3.cfg;if(gy!==undefined){const ix=Math.floor((x-c.x0)/c.CELL),iz=Math.floor((z-c.z0)/c.CELL);if(ix>=0&&iz>=0&&ix<c.GW&&iz<c.GH){const v=W3.grid[iz*c.GW+ix];if(v!==-32768&&gy>v/1000+.1&&W3.grid[c.GW*c.GH+iz*c.GW+ix]!==-32768)return false}}return true};
 W3.height=function(x,z,gy,step){const c=W3.cfg;if(!c)return 0;const ix=Math.floor((x-c.x0)/c.CELL),iz=Math.floor((z-c.z0)/c.CELL);
   if(ix<0||iz<0||ix>=c.GW||iz>=c.GH)return null;const n=c.GW*c.GH,lim=(gy===undefined?9:gy)+(step===undefined?.14:step);let best=null;
   for(let l=0;l<c.LAY;l++){const v=W3.grid[l*n+iz*c.GW+ix];if(v===-32768)break;const h=v/1000;if(h<=lim&&(best===null||h>best))best=h}

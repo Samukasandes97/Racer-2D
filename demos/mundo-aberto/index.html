@@ -41,6 +41,7 @@ button:active,button.on{background:var(--neon);border-color:var(--neon);color:#1
   .main{position:absolute;inset:auto 10px 10px 10px;display:flex;justify-content:space-between}
   .gl,.gr{width:auto}.gl button,.gr button{width:68px;height:62px}
   .gl,.gr{grid-template-columns:repeat(2,auto)}
+  .ctl #wp{pointer-events:auto;background:rgba(16,21,42,.55);height:70px}
 }
 #wp{display:none;grid-column:1/-1;place-items:center;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);touch-action:none;user-select:none;-webkit-user-select:none;position:relative;height:clamp(64px,13dvh,92px);width:100%;overflow:hidden}
 #wp svg{height:92%;width:auto;fill:none;stroke:currentColor;stroke-width:2.2;pointer-events:none;color:#cfd6ff}
@@ -319,6 +320,7 @@ const MAXSPD=SEG*60*.6,BRK=-MAXSPD/2.5,DEC=-MAXSPD/8,OFFD=-MAXSPD/2,OFFL=MAXSPD/
 // aceleracao em degrade: forte no comeco, suave perto do maximo (0 a 180 km/h em ~30 s)
 const accel=p=>MAXSPD*(.075*(1-p)+.0094);
 let pos=0,px=0,spd=0,steer=0,skyX=0,t=0,rainOn=true,filt=true;
+const TB={b:0,p:-.45,was:0,blow:0};   // turbina 55 mm (inducer 55 mm, media): enche a partir de ~2200 rpm, pico ~1,0 bar perto de 5000 rpm; manometro no painel
 const CARS=1.5,CARW=.62;let pitS=0;const key={l:0,r:0,b:0,a:0,d:0,n:0};const nitro={on:false,tank:1,k:0};
 let wAng=0,wheelOn=false,wDrag=null;                                  // volante de tela: -270..270 graus (1,5 volta, igual carro de verdade)
 (function(){const wp=document.getElementById('wp'),sv=document.getElementById('wsv'),app=document.getElementById('app');
@@ -327,6 +329,12 @@ let wAng=0,wheelOn=false,wDrag=null;                                  // volante
   wp.addEventListener('pointermove',e=>{if(!wDrag||e.pointerId!==wDrag.id)return;const a=ang(e,wDrag.r);let d=a-wDrag.a;if(d>180)d-=360;if(d<-180)d+=360;wDrag.a=a;wAng=clamp(wAng+d,-270,270)});
   const up=e=>{if(wDrag&&e.pointerId===wDrag.id)wDrag=null};wp.addEventListener('pointerup',up);wp.addEventListener('pointercancel',up);
   window.__wheelTick=dt=>{if(!wDrag){wAng*=Math.exp(-dt*7);if(Math.abs(wAng)<.8){wAng=0;wheelOn=false}}sv.style.transform='rotate('+wAng+'deg)'};
+  const stg=document.getElementById('stage');      // volante do cockpit tambem pode ser arrastado (camera interna)
+  stg.addEventListener('pointerdown',e=>{if(view!=='cab'||foot)return;const r=stg.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width,ny=(e.clientY-r.top)/r.height;
+    if(Math.hypot((nx-.5)/.24,(ny-.72)/.36)>1)return;e.stopImmediatePropagation();e.preventDefault();
+    const cx=r.left+r.width*.5,cy=r.top+r.height*.72;wDrag={r:{left:cx,top:cy,width:0,height:0},a:ang(e,{left:cx,top:cy,width:0,height:0}),id:e.pointerId,ck:true};wheelOn=true;try{stg.setPointerCapture(e.pointerId)}catch(_){}});
+  stg.addEventListener('pointermove',e=>{if(!wDrag||!wDrag.ck||e.pointerId!==wDrag.id)return;const a=ang(e,wDrag.r);let d=a-wDrag.a;if(d>180)d-=360;if(d<-180)d+=360;wDrag.a=a;wAng=clamp(wAng+d,-270,270)});
+  ['pointerup','pointercancel'].forEach(ev=>stg.addEventListener(ev,e=>{if(wDrag&&wDrag.ck&&e.pointerId===wDrag.id)wDrag=null}));
   const tk=document.getElementById('tk');tk.addEventListener('click',()=>{const on=app.classList.toggle('wh');tk.classList.toggle('on',on);tk.setAttribute('aria-pressed',on);wAng=0;wheelOn=false});
 })();
 const hud=document.getElementById('hud'),msg=document.getElementById('msg');
@@ -364,7 +372,7 @@ function worldStep(dt,pct){
   // ---- movimento (m/s -> unidades), com hitbox
   const fx=Math.sin(hd),fz=Math.cos(hd),rx=-Math.cos(hd),rz=Math.sin(hd);
   let vx=(fx*vf+rx*vl)/MPU,vz=(fz*vf+rz*vl)/MPU;
-  const solid=(x,z)=>{const h=W3.height(x,z,gy,.035);return h===null||h<gy-.09||W3.obs(x,z)};   // livre fora da rua; paredes = predio/objeto real, ou borda de viaduto (queda > 2 m)
+  const solid=(x,z)=>{const h=W3.height(x,z,gy,.035);return h===null||h<gy-.09||W3.obsG(x,z,gy)};   // livre fora da rua; paredes = predio/objeto real, ou borda de viaduto (queda > 2 m)
   const blocked=(x,z)=>{for(const p of CAR_PTS)if(solid(x+fx*p[0]+rx*p[1],z+fz*p[0]+rz*p[1]))return true;return false};
   const nx=wx+vx*dt,nz=wz+vz*dt;let hit=0;
   // batida: componente na direcao da parede volta (rebote), componente paralela desliza
@@ -393,7 +401,7 @@ function worldStep(dt,pct){
 // ---- a pe (estilo GTA): sai do carro, anda, volta pro carro. Boneco de blocos por enquanto (sprite dele entra depois)
 let foot=false,pcar=null,walkP=0,walkV=0,mmLv=1,mmOn=true,footMsg=0;
 const carHit=(x,z)=>{if(!pcar)return false;const dx=x-pcar.x,dz=z-pcar.z,f=dx*Math.sin(pcar.hd)+dz*Math.cos(pcar.hd),l=dx*-Math.cos(pcar.hd)+dz*Math.sin(pcar.hd);return Math.abs(f)<.095&&Math.abs(l)<.042};
-function footOk(x,z){const W3=World3D,so=(a,b)=>{const h=W3.height(a,b,gy,.035);return h===null||h<gy-.09||W3.obs(a,b)||carHit(a,b)};return !(so(x+.006,z)||so(x-.006,z)||so(x,z+.006)||so(x,z-.006))}
+function footOk(x,z){const W3=World3D,so=(a,b)=>{const h=W3.height(a,b,gy,.035);return h===null||h<gy-.09||W3.obsG(a,b,gy)||carHit(a,b)};return !(so(x+.006,z)||so(x-.006,z)||so(x,z+.006)||so(x,z-.006))}
 function footStep(dt){
   const W3=World3D;if(!W3.ready||!wInit||!W3.tilesReady(wx,wz,8))return;
   hd-=steer*1.9*dt;
@@ -487,15 +495,20 @@ function update(dt){
   if(Math.abs(steer)>.55){sigDir=Math.sign(steer);sigT=2.2}else sigT=Math.max(0,sigT-dt);
   skyX+=dt*pct*sg.curve*90;
   const off=Math.abs(px)>1.05;
-  if(key.b)spd+=BRK*dt;else if(key.a)spd+=accel(spd/MAXSPD)*gearK()*dt;else spd+=DEC*dt;
+  if(key.b)spd+=BRK*dt;else if(key.a)spd+=accel(spd/MAXSPD)*gearK()*(1+.45*Math.max(0,TB.b))*dt;else spd+=DEC*dt;
   if(off&&spd>OFFL)spd+=OFFD*dt;
   if(key.n&&nitro.tank>0&&spd>MAXSPD*.05){nitro.on=true;spd+=MAXSPD*.10*dt}else nitro.on=false;
   nitro.tank=clamp(nitro.tank+(nitro.on?-.22:.07)*dt,0,1);nitro.k+=((nitro.on?1:0)-nitro.k)*Math.min(1,dt*(nitro.on?3:.7));
-  px=clamp(px,-2.2,2.2);spd=clamp(spd,0,MAXSPD*(1+.22*nitro.k));
+  px=clamp(px,-2.2,2.2);spd=clamp(spd,0,MAXSPD*(1+.22*nitro.k+.05*TB.b));
   if(WORLD){px=0;vxl=0}
   if(manual&&!nitro.on){const cap=GEARMAX[gear]/KMH*MAXSPD*1.02;if(spd>cap)spd=Math.max(cap,spd-MAXSPD*.35*dt)}   // freio-motor da marcha
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
-  physics(dt,sg,pct);engine(dt);hud.innerHTML=Math.round(spd/MAXSPD*KMH)+'<small>km/h</small><br>'+(WORLD?'<small>'+String(Math.floor(TOD.h)).padStart(2,'0')+':'+String(Math.floor(TOD.h%1*60)).padStart(2,'0')+'</small> ':'')+Math.round(rpm/10)*10+'<small>rpm · '+(gear+1)+'ª'+(manual?' M':'')+'</small>';
+  {const tgtB=(key.a&&!key.b)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
+   TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));                    // turbina enche devagar (lag) e esvazia rapido
+   if(TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){ev.push('cut');TB.blow=.35}   // alivio (blow-off) ao tirar o pe
+   TB.was=Math.max(TB.b,TB.was-dt*.6);TB.blow=Math.max(0,TB.blow-dt);
+   const tp=(key.a&&!key.b)?TB.b:-.45*(1-clamp(TB.b*2,0,1))-.1*TB.blow;TB.p+=(tp-TB.p)*Math.min(1,dt*10)}
+  physics(dt,sg,pct);engine(dt);hud.innerHTML=Math.round(spd/MAXSPD*KMH)+'<small>km/h</small><br>'+(WORLD?'<small>'+String(Math.floor(TOD.h)).padStart(2,'0')+':'+String(Math.floor(TOD.h%1*60)).padStart(2,'0')+'</small> ':'')+Math.round(rpm/10)*10+'<small>rpm · '+(gear+1)+'ª'+(manual?' M':'')+'</small><br><small>turbo '+(TB.p>=0?'+':'')+TB.p.toFixed(2)+' bar</small>';
 }
 
 
@@ -989,6 +1002,14 @@ function drawCab(){
     ctx.strokeStyle='#e0894a';ctx.lineWidth=1.1;ctx.stroke();ctx.fillStyle='#121212';ctx.beginPath();ctx.arc(x,y,2.1,0,6.3);ctx.fill()};
   needle(C.needle.L,clamp(vkmh()/140,0,1.05));
   needle(C.needle.R,clamp((rpm+(Math.random()-.5)*(rpm<1500?60:25))/8000,0,1.04));
+  // manometro de turbo (acessorio no painel, direita): -0,5 a 1,5 bar
+  {const gx=386,gy=168,gr=10,a0=140,a1=400,fr=(clamp(TB.p,-.5,1.5)+.5)/2,col=dashOn?'#ffc37a':'#6a5a48';
+   ctx.fillStyle='#08080a';ctx.beginPath();ctx.arc(gx,gy,gr+1.6,0,6.3);ctx.fill();ctx.strokeStyle='#9aa0aa';ctx.lineWidth=.8;ctx.stroke();
+   ctx.fillStyle=dashOn?'#17140f':'#0d0d10';ctx.beginPath();ctx.arc(gx,gy,gr,0,6.3);ctx.fill();
+   for(let i=0;i<=8;i++){const a=(a0+(a1-a0)*i/8)*Math.PI/180,v=-.5+i/4,c=Math.cos(a),sn=Math.sin(a);ctx.strokeStyle=v>1.2?'#ff5a3a':col;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(gx+c*(gr-3),gy+sn*(gr-3));ctx.lineTo(gx+c*(gr-.6),gy+sn*(gr-.6));ctx.stroke()}
+   ctx.fillStyle=col;ctx.font='3px monospace';ctx.textAlign='center';ctx.fillText('BOOST',gx,gy+gr*.55);ctx.fillText('bar',gx,gy+gr*.55+3.4);
+   const a=(a0+(a1-a0)*fr)*Math.PI/180;ctx.strokeStyle='#ff7a2a';ctx.lineWidth=.9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.cos(a)*(gr-1.5),gy+Math.sin(a)*(gr-1.5));ctx.stroke();
+   ctx.fillStyle='#111';ctx.beginPath();ctx.arc(gx,gy,1.2,0,6.3);ctx.fill()}
   // luz do painel: ligada = mostradores retroiluminados (brilho quente); desligada = mostradores apagados
   for(const gg of [C.gaugeL,C.gaugeR]){
     if(dashOn){ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(gg[0],gg[1],2,gg[0],gg[1],gg[2]+9);gr.addColorStop(0,'rgba(255,170,70,'+(.05+.2*night)+')');gr.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(gg[0],gg[1],gg[2]+9,0,6.3);ctx.fill();ctx.restore()}
