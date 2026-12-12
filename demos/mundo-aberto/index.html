@@ -244,6 +244,12 @@ function drawHD(k,g,cxp,cyb){
   for(const side of['L','R']){if(!T[side])continue;gl(GLW.red,T[side],brake?10:5,(lightsOn?(brake?1:.45):(brake?1:.15)));
     if((side==='L'?(hazard||(sigT>0&&sigDir<0)):(hazard||(sigT>0&&sigDir>0)))&&blink)gl(GLW.amb,(side==='L'?T.aL:T.aR)||T[side],9,.95)}
   if(lightsOn)for(const side of['L','R']){const h=T['H'+side];if(h){gl(GLW.wht,h,9,.8);gl(GLW.wht,h,4,.9)}}
+  if(nitro.k>.15&&T.ex&&T.exd){   // nitro: jatos de fogo no escape (laranja, amarelo, ponta roxa), como na referencia
+    const nk=nitro.k;o2.globalAlpha=1;
+    for(const e of T.ex){const [x,y]=P(e),dx=T.exd[0],dy=T.exd[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,qx=-uy,qy=ux,fl=.8+.4*Math.sin(t*40+x*.1);
+      for(const [len,wd,col] of [[24,4.5,'rgba(255,90,0,.9)'],[20,3.2,'rgba(255,185,40,.95)'],[16,1.8,'rgba(255,250,210,1)'],[30,2.2,'rgba(170,90,255,.6)']]){
+        const l=len*nk*fl*K,w=wd*nk*K;o2.fillStyle=col;o2.beginPath();o2.moveTo(x+qx*w,y+qy*w);o2.lineTo(x+ux*l,y+uy*l);o2.lineTo(x-qx*w,y-qy*w);o2.closePath();o2.fill()}
+      if(Math.random()<dtLast*14)SMX.push({x:cxp+(x/K)*sc/OVS*3-0,y:cyb+(y/K)*sc/OVS*3-0,vx:ux*(1.5+Math.random()),vy:uy*(1.5+Math.random()),l:.7+Math.random()*.6,s:2+Math.random()*2})}}
   o2.restore();o2.restore();o2.globalAlpha=1;return true;
 }
 let dtLast=1/60;
@@ -962,17 +968,42 @@ function speedBlur(sp){   // embaçado radial nas bordas (zoom-blur) acima de 10
   blg.globalCompositeOperation='destination-in';blg.drawImage(BM,0,0);
   ctx.save();ctx.globalAlpha=.6*sp;ctx.imageSmoothingEnabled=true;ctx.drawImage(BL,0,0);ctx.restore();ctx.imageSmoothingEnabled=false;
 }
-function nitroFx(){   // linhas de velocidade (crescem com a velocidade; azuis no nitro) + vinheta
-  const pc=clamp(spd/MAXSPD,0,1.25),k=Math.max(nitro.k,clamp((pc-.3)/.7,0,1)*.8);
+// ---- nitro (referencia anime): aberracao cromatica + zoom blur no cenario, anel de chamas girando nas bordas, linhas de velocidade brancas
+const NFR=document.createElement('canvas'),NFB=document.createElement('canvas'),NFC=document.createElement('canvas');
+function nitroLick(a,k,R0x,R0y,L,w,col,sw){   // uma lingua de fogo: base na elipse, ponta para dentro, curvada pelo giro
+  const ca=Math.cos(a),sa=Math.sin(a),bx=W/2+ca*R0x,by=H/2+sa*R0y,tx=W/2+Math.cos(a+sw)*(R0x-L),ty=H/2+Math.sin(a+sw)*(R0y-L*.9);
+  const nx=-sa*w,ny=ca*w,mx=(bx+tx)/2+Math.cos(a+sw*2.2)*L*.18,my=(by+ty)/2+Math.sin(a+sw*2.2)*L*.18;
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(bx-nx,by-ny);ctx.quadraticCurveTo(mx-nx*.5,my-ny*.5,tx,ty);ctx.quadraticCurveTo(mx+nx*.5,my+ny*.5,bx+nx,by+ny);ctx.closePath();ctx.fill()}
+function nitroFx(){
+  const pc=clamp(spd/MAXSPD,0,1.25),nk=nitro.k,k=Math.max(nk,clamp((pc-.3)/.7,0,1)*.8);
   if(k<.03)return;
+  if(nk>.08){
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);
+    const cv=ctx.canvas,cw=cv.width,ch=cv.height;
+    if(NFC.width!==cw){NFC.width=NFR.width=NFB.width=cw;NFC.height=NFR.height=NFB.height=ch}
+    const g=NFC.getContext('2d');g.globalCompositeOperation='source-over';g.drawImage(cv,0,0);
+    for(const [cvs,col] of [[NFR,'#ff2a2a'],[NFB,'#2a5aff']]){const q=cvs.getContext('2d');q.globalCompositeOperation='source-over';q.drawImage(NFC,0,0);q.globalCompositeOperation='multiply';q.fillStyle=col;q.fillRect(0,0,cw,ch)}
+    ctx.globalAlpha=.22*nk;ctx.drawImage(NFC,-cw*.022,-ch*.022,cw*1.044,ch*1.044);       // zoom blur
+    const d=(1+2.2*nk)*cw/480;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55*nk;
+    ctx.drawImage(NFR,-d,0);ctx.drawImage(NFB,d,0);                                       // aberracao cromatica (vermelho/azul)
+    ctx.restore();
+  }
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineWidth=1;
-  const n=Math.round(10+30*k),blue=nitro.k>.1;
+  const n=Math.round(10+30*k+30*nk),warm=nk>.1;
   for(let i=0;i<n;i++){
     const ph=(t*(.8+1.7*pc)+hash(i*3.1))%1,a=hash(i*7.3)*6.283,ca=Math.cos(a),sa=Math.sin(a),r0=75+ph*ph*220,len=8+ph*ph*(40+60*k);
-    ctx.strokeStyle=(blue?'rgba(130,175,255,':'rgba(215,228,255,')+((.12+.7*ph)*k)+')';
+    ctx.strokeStyle=(warm?'rgba(255,240,225,':'rgba(215,228,255,')+((.12+.7*ph)*k)+')';
     ctx.beginPath();ctx.moveTo(W/2+ca*r0,105+sa*r0*.62);ctx.lineTo(W/2+ca*(r0+len),105+sa*(r0+len)*.62);ctx.stroke();
   }
   ctx.restore();
+  if(nk>.04){   // anel de chamas (laranja -> amarelo -> quase branco), girando
+    ctx.save();ctx.globalAlpha=Math.min(1,nk*1.15);const N=26,R0x=W*.56,R0y=H*.64;
+    for(let i=0;i<N;i++){
+      const h=hash(i*5.7),a=i/N*6.283+t*.55,fl=.65+.35*Math.sin(t*11+i*2.3)+.2*Math.sin(t*23+i),L=(34+34*h)*nk*fl,w=.17+.09*h,sw=.5+.25*Math.sin(t*2+i);
+      nitroLick(a,k,R0x,R0y,L,(R0x*w)*.42,'#ff5a00',sw);nitroLick(a,k,R0x,R0y,L*.72,(R0x*w)*.3,'#ffa400',sw);nitroLick(a,k,R0x,R0y,L*.45,(R0x*w)*.18,'#fff07a',sw);
+    }
+    ctx.restore();
+  }
 }
 const F35={'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001001001001','8':'111101111101111','9':'111101111001111'};
 function pxText(str,x,y,col){ctx.fillStyle=col;for(const ch of str){if(ch==='.'){ctx.fillRect(x,y+4,1,1);x+=2;continue}const g=F35[ch];if(g)for(let i=0;i<15;i++)if(g[i]==='1')ctx.fillRect(x+i%3,y+((i/3)|0),1,1);x+=4}}
@@ -1057,7 +1088,7 @@ function drawCab(){
   // limpadores
   if(wiper.ph>0||wiper.on){ctx.save();ctx.translate(ox,oy);const a=wiperAng()*Math.PI/180;ctx.strokeStyle='#0c0c10';ctx.lineWidth=1.6;ctx.lineCap='round';
     for(const [x,y,L] of WIPERS){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*L,y-Math.sin(a)*L);ctx.stroke()}ctx.restore()}
-  if(nitro.k>.05){const g=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.9);g.addColorStop(0,'rgba(30,80,255,0)');g.addColorStop(1,'rgba(30,80,255,'+(.3*nitro.k)+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  if(nitro.k>.05){const g=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.9);g.addColorStop(0,'rgba(255,90,20,0)');g.addColorStop(1,'rgba(255,90,20,'+(.28*nitro.k)+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 }
 // toques no painel: botoes HEAT/FAN/HEAT e radio (esquerda/direita troca de estacao, centro liga/desliga)
 document.getElementById('stage').addEventListener('pointerdown',e=>{
