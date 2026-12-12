@@ -512,7 +512,7 @@ function update(dt){
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
   {const tgtB=(key.a&&!key.b)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
    TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));                    // turbina enche devagar (lag) e esvazia rapido
-   if(TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){TB.blow=.35}   // alivio (blow-off) ao tirar o pe
+   if(key.a)TB.lock=0;if(!TB.lock&&TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){ev.push('f_blow');TB.bv=TB.was;TB.lock=1;TB.blow=.35}   // alivio (blow-off) ao tirar o pe
    TB.was=Math.max(TB.b,TB.was-dt*.6);TB.blow=Math.max(0,TB.blow-dt);
    const tp=(key.a&&!key.b)?TB.b:-.45*(1-clamp(TB.b*2,0,1))-.1*TB.blow;TB.p+=(tp-TB.p)*Math.min(1,dt*10)}
   physics(dt,sg,pct);engine(dt);hud.innerHTML=Math.round(spd/MAXSPD*KMH)+'<small>km/h</small><br>'+(WORLD?'<small>'+String(Math.floor(TOD.h)).padStart(2,'0')+':'+String(Math.floor(TOD.h%1*60)).padStart(2,'0')+'</small> ':'')+Math.round(rpm/10)*10+'<small>rpm · '+(gear+1)+'ª'+(manual?' M':'')+'</small><br><small>turbo '+(TB.p>=0?'+':'')+TB.p.toFixed(2)+' bar</small>';
@@ -569,7 +569,7 @@ function initAudio(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{AC=new C()}catch(e){return}
   A={ready:false,L:{},B:{}};
-  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop'];
+  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow'];
   Promise.all(names.map(n=>fetch('audio/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{A.B[n]=buf}))).then(()=>{
     A.lp=AC.createBiquadFilter();A.lp.type='lowpass';A.lp.frequency.value=16000;A.lp.connect(AC.destination);
     A.mst=AC.createGain();A.mst.gain.value=1;A.mst.connect(A.lp);
@@ -587,7 +587,7 @@ function oneShot(n,vol){
 }
 function audioUpdate(){
   const T=AC.currentTime,on=soundOn?1:0;
-  while(ev.length){const e=ev.shift();if(on)oneShot(e,e==='f_shift'?.7+.5*clamp((rpm-4000)/3500,0,1):.95)}
+  while(ev.length){const e=ev.shift();if(on)oneShot(e,e==='f_shift'?.7+.5*clamp((rpm-4000)/3500,0,1):e==='f_blow'?.45+.5*clamp(TB.bv||0,0,1):.95)}
   const P=rpm*HZ_PER_RPM;                               // tom desejado (Hz)
   const w={};for(const k in A.L)w[k]=0;const rt={};
   let i=0;while(i<7&&P>=FSL[i+1])i++;
