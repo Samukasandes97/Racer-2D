@@ -128,7 +128,7 @@ const U2={};['uM','uFog','uTint','uFogR'].forEach(n=>U2[n]=gl.getUniformLocation
 const dynBuf=gl.createBuffer();let dyn=new Float32Array(7*36*2000),dn=0;
 const FACE=[[0,1,0,1],[0,-1,0,.5],[1,0,0,.8],[-1,0,0,.8],[0,0,1,.9],[0,0,-1,.9]];
 // caixa orientada: centro (cx,cy,cz), meio-tamanho hl (frente), hh (altura), hw (lado), rumo hd; cor rgb 0..1; em = emissivo 0..1
-W3.dynBegin=()=>{dn=0};
+W3.dynBegin=()=>{dn=0;spr=[]};
 W3.box=function(cx,cy,cz,hl,hh,hw,hd,r,g,b,em){
   if((dn+36)*7>dyn.length){const nd=new Float32Array(dyn.length*2);nd.set(dyn);dyn=nd}
   const s=Math.sin(hd),c=Math.cos(hd);
@@ -139,8 +139,34 @@ W3.box=function(cx,cy,cz,hl,hh,hw,hd,r,g,b,em){
   for(const f of faces){const sh_=f[4],q=[P(...f[0]),P(...f[1]),P(...f[2]),P(...f[3])];
     for(const k of [0,1,2,0,2,3]){const p=q[k],o=dn*7;dyn[o]=p[0];dyn[o+1]=p[1];dyn[o+2]=p[2];dyn[o+3]=r*sh_;dyn[o+4]=g*sh_;dyn[o+5]=b*sh_;dyn[o+6]=em||0;dn++}}
 };
+// ---- carros-sprite (billboards texturizados, com profundidade: predios tapam os carros): atlas recortado das imagens enviadas
+const VS3=`attribute vec3 aP;attribute vec2 aT;uniform mat4 uM;varying vec2 vT;varying float vD;void main(){vec4 c=uM*vec4(aP,1.);gl_Position=c;vT=aT;vD=c.w;}`;
+const FS3=`precision mediump float;uniform sampler2D uS;uniform vec3 uFog,uTint;uniform vec2 uFogR;varying vec2 vT;varying float vD;
+void main(){vec4 t=texture2D(uS,vT);if(t.a<.5)discard;vec3 col=t.rgb*uTint;float f=clamp((vD-uFogR.x)/(uFogR.y-uFogR.x),0.,1.);col=mix(col,uFog,f*f*(3.-2.*f));gl_FragColor=vec4(col,1.);}`;
+const pr3=gl.createProgram();gl.attachShader(pr3,sh(gl.VERTEX_SHADER,VS3));gl.attachShader(pr3,sh(gl.FRAGMENT_SHADER,FS3));gl.linkProgram(pr3);
+const A3={P:gl.getAttribLocation(pr3,'aP'),T:gl.getAttribLocation(pr3,'aT')};const U3={};['uM','uS','uFog','uTint','uFogR'].forEach(n=>U3[n]=gl.getUniformLocation(pr3,n));
+let sprTex=null,sprBuf=gl.createBuffer(),spr=[];W3.eye=[0,0,0];
+W3.sprLoad=function(url){const im=new Image();im.onload=()=>{sprTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,sprTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);W3.sprReady=true;W3.sprW=im.width;W3.sprH=im.height};im.src=url};
+// centro da base (cx,cy,cz), largura/altura no mundo, retangulo do atlas em pixels
+W3.sprite=function(cx,cy,cz,w,h,x,y,sw,sh_){spr.push([cx,cy,cz,w,h,x,y,sw,sh_])};
+function sprDraw(cam,fog,tint,M){
+  if(!spr.length||!sprTex)return;const n=spr.length,d=new Float32Array(n*30);let o=0;const iw=W3.sprW,ih=W3.sprH;
+  for(const q of spr){let dx=q[0]-cam.eye[0],dz=q[2]-cam.eye[2];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const rx=-dz*q[3]/2,rz=dx*q[3]/2;
+    const u0=q[5]/iw,u1=(q[5]+q[7])/iw,v0=q[6]/ih,v1=(q[6]+q[8])/ih,x=q[0],y=q[1],z=q[2],yt=y+q[4];
+    const V=[x-rx,y,z-rz,u0,v1, x+rx,y,z+rz,u1,v1, x+rx,yt,z+rz,u1,v0, x-rx,y,z-rz,u0,v1, x+rx,yt,z+rz,u1,v0, x-rx,yt,z-rz,u0,v0];
+    for(let i=0;i<30;i++)d[o++]=V[i]}
+  gl.useProgram(pr3);gl.uniformMatrix4fv(U3.uM,false,M);gl.uniform3f(U3.uFog,fog[0],fog[1],fog[2]);gl.uniform3f(U3.uTint,tint[0],tint[1],tint[2]);gl.uniform2f(U3.uFogR,cam.far*.35,cam.far);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sprTex);gl.uniform1i(U3.uS,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,sprBuf);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);
+  gl.disableVertexAttribArray(A.T);gl.disableVertexAttribArray(A.S);gl.disableVertexAttribArray(A.P);
+  gl.enableVertexAttribArray(A3.P);gl.enableVertexAttribArray(A3.T);gl.vertexAttribPointer(A3.P,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(A3.T,2,gl.FLOAT,false,20,12);
+  gl.drawArrays(gl.TRIANGLES,0,n*6);gl.disableVertexAttribArray(A3.P);gl.disableVertexAttribArray(A3.T);gl.useProgram(pr)}
 W3.dynDraw=function(cam,fog,tint){
-  if(!dn)return;
+  W3.eye=cam.eye;
+  if(spr.length){const M0=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far),m4.look(cam.eye,cam.at,[0,1,0]));sprDraw(cam,fog,tint,M0)}
+  if(!dn){spr=[];return}
   const M=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far),m4.look(cam.eye,cam.at,[0,1,0]));
   gl.useProgram(pr2);gl.uniformMatrix4fv(U2.uM,false,M);gl.uniform3f(U2.uFog,fog[0],fog[1],fog[2]);gl.uniform3f(U2.uTint,tint[0],tint[1],tint[2]);gl.uniform2f(U2.uFogR,cam.far*.35,cam.far);
   gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dn*7),gl.DYNAMIC_DRAW);

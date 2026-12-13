@@ -88,6 +88,11 @@ function project(l,x,z,hint){let best=1e9,bs=0;const p=l.pts,c=l.cum;
 const angd=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
 // ---------- carros ----------
 const TYPES=[{L:.16,H:.026,cab:.08,cabH:.02,cabOff:-.013,w:.066,p:3},{L:.135,H:.026,cab:.085,cabH:.02,cabOff:-.018,w:.064,p:2},{L:.19,H:.04,cab:.15,cabH:.024,cabOff:-.01,w:.072,p:1}];
+// carros-sprite: 4 carros enviados pelo Samuel (RX-7 amarelo e 3 Skylines), 8 angulos cada, recortados em img/trafego-carros.png
+const SPR=[[{"x":0,"y":0,"w":122,"h":76},{"x":256,"y":0,"w":196,"h":72},{"x":512,"y":0,"w":227,"h":64},{"x":768,"y":0,"w":181,"h":72},{"x":1024,"y":0,"w":124,"h":78},{"x":1280,"y":0,"w":197,"h":77},{"x":1536,"y":0,"w":224,"h":64},{"x":1792,"y":0,"w":190,"h":75}],[{"x":0,"y":112,"w":126,"h":86},{"x":256,"y":112,"w":215,"h":86},{"x":512,"y":112,"w":241,"h":79},{"x":768,"y":112,"w":186,"h":89},{"x":1024,"y":112,"w":129,"h":90},{"x":1280,"y":112,"w":200,"h":90},{"x":1536,"y":112,"w":243,"h":78},{"x":1792,"y":112,"w":190,"h":86}],[{"x":0,"y":224,"w":126,"h":86},{"x":256,"y":224,"w":216,"h":88},{"x":512,"y":224,"w":242,"h":80},{"x":768,"y":224,"w":186,"h":90},{"x":1024,"y":224,"w":128,"h":89},{"x":1280,"y":224,"w":200,"h":90},{"x":1536,"y":224,"w":244,"h":78},{"x":1792,"y":224,"w":188,"h":86}],[{"x":0,"y":336,"w":127,"h":84},{"x":256,"y":336,"w":214,"h":84},{"x":512,"y":336,"w":240,"h":75},{"x":768,"y":336,"w":188,"h":86},{"x":1024,"y":336,"w":128,"h":86},{"x":1280,"y":336,"w":202,"h":86},{"x":1536,"y":336,"w":238,"h":74},{"x":1792,"y":336,"w":193,"h":83}]],SPL=[4.3,4.6,4.6,4.6];   // retangulos no atlas; comprimento real (m)
+const M2U=.0356;                     // 1 m em unidades do mundo (carro de 4,5 m = .16)
+function sprView(c,eye){const dx=eye[0]-c.x,dz=eye[2]-c.z,s=Math.sin(c.hd),co=Math.cos(c.hd),a=dx*s+dz*co,b=-dx*co+dz*s,al=Math.atan2(b,a);   // a: a frente do carro, b: a direita dele
+  return (Math.round(al/(Math.PI/4))+8)%8}                                         // 0 frente, 1 3/4 frente dir, 2 lateral dir, 3 3/4 tras dir, 4 traseira, 5 3/4 tras esq, 6 lateral esq, 7 3/4 frente esq
 function pickType(){let r=Math.random()*6;for(const t of TYPES){if((r-=t.p)<0)return t}return TYPES[0]}
 function spawn(px,pz,phd,t){
   if(!lanes.length)return false;
@@ -102,7 +107,7 @@ function spawn(px,pz,phd,t){
     if(T.cars.reduce((n,c)=>n+(hyp(c.x-p[0],c.z-p[1])<2.5?1:0),0)>=2)continue;               // espalha: no maximo 2 carros por ~60 m ao redor
     const q=lanePoint(l,s+.03);const hd=Math.atan2(q[0]-p[0],q[1]-p[1]);
     const ty=pickType();
-    T.cars.push({x:p[0],z:p[1],hd,v:l.lim*.45,lane:l,s,ty,col:PAL[(Math.random()*PAL.length)|0],v0f:.88+Math.random()*.17,brake:0,next:null,stuck:0,id:Math.random()});
+    T.cars.push({sp:(Math.random()*4)|0,x:p[0],z:p[1],hd,v:l.lim*.45,lane:l,s,ty,col:PAL[(Math.random()*PAL.length)|0],v0f:.88+Math.random()*.17,brake:0,next:null,stuck:0,id:Math.random()});
     return true}
   return false}
 function newGoal(c){const a=c.hd+(Math.random()-.5)*1.6,d=5+Math.random()*6;c.goal=[c.x+Math.sin(a)*d,c.z+Math.cos(a)*d];c.goalT=40+Math.random()*50}
@@ -185,22 +190,26 @@ T.collide=function(pl){const out={hit:false};
     if(best<.07){out.hit=true;out.car=c;out.dx=pl.x-c.x;out.dz=pl.z-c.z;out.rv=hyp(pl.v-c.v*(f[0]*pf[0]+f[1]*pf[1]),0);return out}}
   return out};
 // ---------- desenho ----------
-T.prepare=function(W3){if(!T.ready&&T.loaded&&W3.ready)validate(W3)};
+T.prepare=function(W3){if(!T.sprAsked&&W3.sprLoad){T.sprAsked=1;W3.sprLoad('img/trafego-carros.png')}
+  if(!T.ready&&T.loaded&&W3.ready)validate(W3)};
 T.draw=function(W3,pl,t,gy){
   const R=10;
   for(const c of (T.extra?T.cars.concat([T.extra]):T.cars)){
     if(hyp(c.x-pl.x,c.z-pl.z)>R)continue;
     const h=W3.height(c.x,c.z,gy+.025,.06);const y=h===null?gy:h;const ty=c.ty,hl=ty.L/2,w=ty.w/2,hd=c.hd,cl=.014;
     const [r,g,b]=c.col,s=Math.sin(hd),co=Math.cos(hd);
-    W3.box(c.x,y+cl+ty.H/2,c.z,hl,ty.H/2,w,hd,r,g,b,0);                                          // carroceria
+    const useSpr=W3.sprReady&&c.sp!==undefined;
+    if(useSpr){const k=SPR[c.sp],q=k[sprView(c,W3.eye)],sc=SPL[c.sp]*M2U/k[2].w;W3.sprite(c.x,y,c.z,q.w*sc,q.h*sc,q.x,q.y,q.w,q.h)}
+    else{
+    W3.box(c.x,y+cl+ty.H/2,c.z,hl,ty.H/2,w,hd,r,g,b,0);                                          // carroceria (so se o atlas nao carregou)
     const cx=c.x+s*ty.cabOff,cz=c.z+co*ty.cabOff;
     W3.box(cx,y+cl+ty.H+ty.cabH/2,cz,ty.cab/2,ty.cabH/2,w*.88,hd,.08,.11,.17,0);                // vidros
     W3.box(cx,y+cl+ty.H+ty.cabH+.002,cz,ty.cab/2*.92,.002,w*.78,hd,r*.9,g*.9,b*.9,0);           // teto
     for(const fx of [hl*.62,-hl*.62])for(const sd of [-1,1]){                                      // rodas
-      W3.box(c.x+s*fx-co*sd*w,y+.012,c.z+co*fx+s*sd*w,.014,.012,.006,hd,.03,.03,.035,0)}
-    for(const sd of [-1,1]){                                                                       // farol / lanterna
-      W3.box(c.x+s*hl*.99-co*sd*w*.7,y+cl+ty.H*.6,c.z+co*hl*.99+s*sd*w*.7,.003,.005,.01,hd,1,.95,.75,1);
-      const br=c.brake>.5;W3.box(c.x-s*hl*.99-co*sd*w*.7,y+cl+ty.H*.6,c.z-co*hl*.99+s*sd*w*.7,.003,.005,.01,hd,br?1:.7,br?.1:.05,br?.1:.05,br?1:.75)}
+      W3.box(c.x+s*fx-co*sd*w,y+.012,c.z+co*fx+s*sd*w,.014,.012,.006,hd,.03,.03,.035,0)}}
+    for(const sd of [-1,1]){                                                                // farol / lanterna
+      if(!useSpr)W3.box(c.x+s*hl*.99-co*sd*w*.7,y+cl+ty.H*.6,c.z+co*hl*.99+s*sd*w*.7,.003,.005,.01,hd,1,.95,.75,1);
+      const br=c.brake>.5;if(!useSpr||br)W3.box(c.x-s*hl*.99-co*sd*w*.7,y+cl+ty.H*.6,c.z-co*hl*.99+s*sd*w*.7,.003,.005,.01,hd,br?1:.7,br?.1:.05,br?.1:.05,br?1:.75)}
   }
   T.glow.length=0;
   // semaforos: poste na calcada, no canto direito de quem chega, antes da faixa de pedestres

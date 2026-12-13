@@ -159,3 +159,8 @@
 ## Teste do motor VTEC, lenta viva e arrancada (dez/2026)
 - Botao novo `tvt` (icone de V) liga/desliga a VERSAO DE TESTE: 5 fatias do `vtec.mp3` (`v0..v4`, tom achatado 96-125 Hz, rpm = tom x 52,5) substituem as fatias antigas de ~4000 a ~7300 rpm; desligado = motor anterior intacto.
 - Giro parado oscila com a combustao (medido 886-918, agora faixa maior ~840-950). Arrancada: o giro patina na embreagem (max(giro da marcha, pedal)) em vez de cair, e o som segue grosso ate a troca.
+
+## Carros do transito = os 4 carros enviados (dez/2026)
+- Recortes das folhas (RX-7 amarelo e 3 Skylines: prata, azul, cinza), 8 angulos cada, fundo removido, em `img/trafego-carros.png` (atlas 2048x448). Rumo 6 (3/4 traseira esq.) usa o 06 espelhado, porque na folha 04 e 06 mostram o mesmo lado.
+- `World3D.sprite()`: billboards texturizados com profundidade (predios tapam carros); `trafego.js` escolhe o angulo pela posicao da camera em relacao ao carro (8 setores de 45 graus). Tamanho real: RX-7 4,3 m, Skylines 4,6 m. Luz de freio acesa so quando freando; sem farois acesos nos sprites.
+- Se o atlas nao carregar, volta as caixas antigas.
