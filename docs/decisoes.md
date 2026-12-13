@@ -151,3 +151,7 @@
 - `rev_a`/`rev_b` esticados 1,45x (WSOLA, mantem o tom), entrada lenta e cauda longa; o motor sintetico volta em curva S (`duckK`) enquanto a pisadinha some, e o giro parado sobe com taxa 4/s -> a pisadinha vira aceleracao continua nas fatias do motor.
 - Marcha lenta `idle3`: cauda natural da queda de giro do my_96_civic (1,40-2,20 s) com tom achatado em 54 Hz, laco com emenda de 150 ms; antiga `idle` caiu para 12%. `idle2` removida.
 - Pedal do acelerador ocupa a coluna direita inteira (3 linhas); freio, freio de mao e nitro na coluna esquerda.
+
+## Lenta irregular e pisadinha grossa->fina (dez/2026)
+- Lenta com combustao irregular: duas vozes do `idle3` (offsets e tons diferentes), cada uma com passeio aleatorio suave de volume (+-42%) e tom (+-1,4%), rajadas a cada 0,45-2,7 s e uma emissao de escape baixinha (f_bf) a cada 2,5-7 s. Antiga `idle` desligada. Saida parada varia de RMS 0,11 a 0,31 (antes constante ~0,17).
+- Pisadinha: tom desliza de 0,68x a 1,1x (grosso -> fino) enquanto o trecho e tocado; motor volta em curva S a partir de 25%.
