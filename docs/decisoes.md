@@ -155,3 +155,7 @@
 ## Lenta irregular e pisadinha grossa->fina (dez/2026)
 - Lenta com combustao irregular: duas vozes do `idle3` (offsets e tons diferentes), cada uma com passeio aleatorio suave de volume (+-42%) e tom (+-1,4%), rajadas a cada 0,45-2,7 s e uma emissao de escape baixinha (f_bf) a cada 2,5-7 s. Antiga `idle` desligada. Saida parada varia de RMS 0,11 a 0,31 (antes constante ~0,17).
 - Pisadinha: tom desliza de 0,68x a 1,1x (grosso -> fino) enquanto o trecho e tocado; motor volta em curva S a partir de 25%.
+
+## Teste do motor VTEC, lenta viva e arrancada (dez/2026)
+- Botao novo `tvt` (icone de V) liga/desliga a VERSAO DE TESTE: 5 fatias do `vtec.mp3` (`v0..v4`, tom achatado 96-125 Hz, rpm = tom x 52,5) substituem as fatias antigas de ~4000 a ~7300 rpm; desligado = motor anterior intacto.
+- Giro parado oscila com a combustao (medido 886-918, agora faixa maior ~840-950). Arrancada: o giro patina na embreagem (max(giro da marcha, pedal)) em vez de cair, e o som segue grosso ate a troca.
