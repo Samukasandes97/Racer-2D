@@ -131,3 +131,8 @@
 - Fisica: `TQSQ` empurra a arfagem do carro enquanto a turbina empurra (frente sobe/traseira afunda); chute de +22 quando a pressao entra; mergulho de -12 na troca para cima. Camera interna e externa inclinam com a arfagem; painel desce no squat; carro externo sobe/desce 3,2x mais.
 - Eco: `bfBus` agora tem delay com realimentacao (230 ms) + reverb de rua (cauda 2,8 s); vale para estouros, alivio e flutter.
 - Camera externa mais perto: carro 0,62 -> 0,80, camera 0,22 -> 0,15 atras.
+
+## 240 km/h, 6a marcha e empurrao crescente da turbina (dez/2026)
+- `KMH=222` (sem pressao) e +8% com pressao cheia = 240 km/h; `GEARMAX=[50,82,115,152,195,240]`; alavanca H com 6a posicao; auto troca ate a 6a.
+- `turboPush()`: aceleracao extra ~ pressao^2,2, quase sem perder forca com a velocidade (antes a aceleracao so caia). Medido: 0-100 em 4,8 s, 0-180 em 8 s, 0-240 em ~11 s; de 176 a 238 km/h em ~3 s com a pressao enchendo.
+- Teste local a 240 km/h: 0 quadros com tile do mapa faltando.

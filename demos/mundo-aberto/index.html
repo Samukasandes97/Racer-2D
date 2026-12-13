@@ -502,11 +502,11 @@ function update(dt){
   if(Math.abs(steer)>.55){sigDir=Math.sign(steer);sigT=2.2}else sigT=Math.max(0,sigT-dt);
   skyX+=dt*pct*sg.curve*90;
   const off=Math.abs(px)>1.05;
-  if(key.b)spd+=BRK*dt;else if(key.a)spd+=accel(spd/MAXSPD)*gearK()*torqueK()*dt;else spd+=DEC*dt;
+  if(key.b)spd+=BRK*dt;else if(key.a)spd+=(accel(spd/MAXSPD)*gearK()*torqueK()+turboPush())*dt;else spd+=DEC*dt;
   if(off&&spd>OFFL)spd+=OFFD*dt;
   if(key.n&&nitro.tank>0&&spd>MAXSPD*.05){nitro.on=true;spd+=MAXSPD*.10*dt}else nitro.on=false;
   nitro.tank=clamp(nitro.tank+(nitro.on?-.22:.07)*dt,0,1);nitro.k+=((nitro.on?1:0)-nitro.k)*Math.min(1,dt*(nitro.on?3:.7));
-  px=clamp(px,-2.2,2.2);spd=clamp(spd,0,MAXSPD*(1+.22*nitro.k+.14*TB.b));
+  px=clamp(px,-2.2,2.2);spd=clamp(spd,0,MAXSPD*(1+.22*nitro.k+.08*TB.b));
   if(WORLD){px=0;vxl=0}
   if(manual&&!nitro.on){const cap=GEARMAX[gear]/KMH*MAXSPD*1.02;if(spd>cap)spd=Math.max(cap,spd-MAXSPD*.35*dt)}   // freio-motor da marcha
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
@@ -524,8 +524,8 @@ function update(dt){
 // ---------- motor VTEC: SOMENTE trechos do audio original enviado pelo Samuel (Civic VTEC, arrancada completa) ----------
 // A gravacao foi cortada em 8 fatias de rotacao fixa (s0 grave ... s7 agudo) + marcha lenta + corte de giro.
 // O jogo mistura as duas fatias vizinhas conforme a rotacao e ajusta o tom so um pouco (maximo ~15%).
-const KMH=180;                                    // velocidade maxima por enquanto
-const GEARMAX=[48,78,108,142,180];                // km/h na rotacao maxima de cada marcha
+const KMH=222;                                    // sem pressao a maxima e 222 km/h; com a turbina cheia (+8%) chega a 240
+const GEARMAX=[50,82,115,152,195,240];                // km/h na rotacao maxima de cada marcha
 const RPMHI=7700,RPM0=2880;                       // corte de giro; rotacao da fatia mais grave
 const FSL=[28.0,31.6,35.4,39.9,44.9,50.5,56.9,64.0]; // tom (Hz) medido em cada fatia
 const HZ_PER_RPM=FSL[0]/RPM0;
@@ -534,9 +534,13 @@ const vkmh=()=>spd/MAXSPD*KMH;
 // ---- torque: motor aspirado fraco em baixa + turbina 55 mm. Abaixo de ~3000 rpm quase nao tem pressao (lag); ao "entrar" a turbina (~3800-4500 rpm)
 // vem o chute de torque (TB.kick); com pressao cheia o carro empurra bem mais forte ate o corte.
 const sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+// empurrao extra da turbina: cresce de forma exponencial com a pressao e quase nao perde forca com a velocidade -> o carro "dispara" enquanto a turbina enche
+function turboPush(){
+  const g=gearK();if(g<=0)return 0;const p=spd/MAXSPD,b=clamp(TB.b,0,1.1);
+  return MAXSPD*.16*Math.pow(b,2.2)*(1+.7*TB.kick)*(0.55+.45*Math.min(g,1.3))*(1-sst(1.0,1.1,p))}
 function torqueK(){
   const na=.72+.28*sst(1800,4800,rpm);                 // curva do motor sem turbo
-  const turbo=1+1.35*Math.pow(clamp(TB.b,0,1.1),1.2);   // ate +135% com pressao cheia (55 mm)
+  const turbo=1+.9*Math.pow(clamp(TB.b,0,1.1),1.5);   // ate +135% com pressao cheia (55 mm)
   const kick=1+1.1*TB.kick;                              // chute quando a turbina entra
   return na*turbo*kick*(1-.06*sst(7000,7700,rpm));       // cai um pouco perto do corte
 }
@@ -547,7 +551,7 @@ function engine(dt){
   if(shiftT>0)shiftT-=dt;
   else if(!manual){
     const r=v/GEARMAX[gear]*RPMHI;
-    if(r>7300&&gear<4){gear++;shiftT=.45;ev.push('f_shift');physKick(-12);shiftArm.t=1;turboRelief()}
+    if(r>7300&&gear<5){gear++;shiftT=.45;ev.push('f_shift');physKick(-12);shiftArm.t=1;turboRelief()}
     else if(gear>0&&r<3000){gear--;shiftT=.3;ev.push('f_blip');physKick(4);shiftArm.t=1;bfDownshift()}
   }
   const base=Math.max(900,v/GEARMAX[gear]*RPMHI);
@@ -562,7 +566,7 @@ function engine(dt){
 const pend={d:0,age:0};   // troca pedida: so vale quando a mao chega na alavanca (cockpit) ou apos ~0,2 s (camera de fora)
 function shiftTo(d){
   if(!manual){manual=true;const b=document.getElementById('tg');b.classList.add('on');b.setAttribute('aria-pressed',true)}
-  const tgt=clamp(gear+pend.d+d,0,4);if(tgt===gear+pend.d)return;
+  const tgt=clamp(gear+pend.d+d,0,5);if(tgt===gear+pend.d)return;
   if(!pend.d)pend.age=0;pend.d=tgt-gear;shiftArm.t=1;
 }
 function commitShift(){
@@ -573,7 +577,7 @@ function gearK(){
   if(!manual)return 1;if(shiftT>0||pend.d)return 0;   // embreagem pisada: sem tração até a marcha entrar
   
   const over=vkmh()/GEARMAX[gear];if(over>=1)return 0;
-  return [2.1,1.5,1.2,1,.9][gear]*clamp(.35+rpm/4200,.35,1.15)*(over>.9?(1-over)*10:1);
+  return [2.1,1.5,1.2,1,.9,.8][gear]*clamp(.35+rpm/4200,.35,1.15)*(over>.9?(1-over)*10:1);
 }
 function initAudio(){
   if(AC){if(AC.state==='suspended')AC.resume();return}
@@ -975,7 +979,7 @@ const CK={};let CKC=null,ckReady=false;
 fetch('img/cockpit/cockpit.json').then(r=>r.json()).then(c=>{CKC=c;return Promise.all(['bg','wheel','gloveL','gloveR','armL','armR'].map(n=>new Promise(res=>{const i=new Image();i.onload=()=>{CK[n]=i;res()};i.onerror=res;i.src='img/cockpit/'+n+'.png'})))}).then(()=>{ckReady=!!CK.bg}).catch(()=>{});
 GLW.grn=mkG('70,255,130');
 let shP=[0,0],hw=0,wheelA=0,wheelV=0,hb=0,cabX=0,cabY=0,cabWX=0,cabWY=0,cabRoll=0,armJx=0,armJy=0;
-const GX=[[-6,-7],[-6,7],[0,-7],[0,7],[6,-7]],LEV={bx:404,by:260,len:34};
+const GX=[[-6,-7],[-6,7],[0,-7],[0,7],[6,-7],[6,7]],LEV={bx:404,by:260,len:34};
 const shiftArm={t:0},wiper={on:false,ph:0},defog={on:false},fog={v:0},DROPS=[],radio={on:true,f:102.3};
 const WIPERS=[[175,150,112],[300,150,104]];
 function cabUpdate(dt){
