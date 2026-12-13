@@ -140,3 +140,9 @@
 ## Pedal deslizante (dez/2026)
 - Botao do acelerador vira pedal analogico: posicao vertical do dedo = nivel (25% no topo ... 100% embaixo), da para deslizar com o carro andando; preenchimento verde mostra o nivel. Teclado: seta/W = fundo, Q = suave (40%).
 - `PD` (pe suavizado) escala aceleracao (PD^0,55), pressao da turbina (PD^1,6) e giro/som (`thr`). Teste, 8 s: 32% -> 53 km/h, 54% -> 86, 76% -> 137, 100% -> 180.
+
+## Som do motor: troca de marcha, pisadinhas e marcha lenta (dez/2026)
+- Base: `vtec.mp3` (giro cai ~35% na troca e volta, batida no engate ~4,4 s) e `my_96_civic.mp3` (pisadinhas e queda lenta do giro).
+- `f_shift2` (batida do engate, cortada do vtec) toca quando a embreagem volta (+0,26 s); o som do motor cai a 45% (nao some) e o giro cai mais devagar na troca. `f_blip` (reducao) usa um pedaco da pisadinha (`rev_a`).
+- Pisadinhas com carro parado: `rev_a`/`rev_b` conforme o nivel do pedal; giro parado segue o pedal e cai devagar (~0,8 s). Motor sintetico abaixa enquanto toca.
+- Marcha lenta nova `idle2`: laco periodico feito da introducao do my_96_civic (so 0,2 s de audio limpo: qualidade limitada), com leve oscilacao; mistura com a antiga. Tudo com corpo (+graves, saturacao leve) e volume igualado.
