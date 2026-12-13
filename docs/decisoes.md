@@ -136,3 +136,7 @@
 - `KMH=222` (sem pressao) e +8% com pressao cheia = 240 km/h; `GEARMAX=[50,82,115,152,195,240]`; alavanca H com 6a posicao; auto troca ate a 6a.
 - `turboPush()`: aceleracao extra ~ pressao^2,2, quase sem perder forca com a velocidade (antes a aceleracao so caia). Medido: 0-100 em 4,8 s, 0-180 em 8 s, 0-240 em ~11 s; de 176 a 238 km/h em ~3 s com a pressao enchendo.
 - Teste local a 240 km/h: 0 quadros com tile do mapa faltando.
+
+## Pedal deslizante (dez/2026)
+- Botao do acelerador vira pedal analogico: posicao vertical do dedo = nivel (25% no topo ... 100% embaixo), da para deslizar com o carro andando; preenchimento verde mostra o nivel. Teclado: seta/W = fundo, Q = suave (40%).
+- `PD` (pe suavizado) escala aceleracao (PD^0,55), pressao da turbina (PD^1,6) e giro/som (`thr`). Teste, 8 s: 32% -> 53 km/h, 54% -> 86, 76% -> 137, 100% -> 180.

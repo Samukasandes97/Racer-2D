@@ -502,7 +502,7 @@ function update(dt){
   if(Math.abs(steer)>.55){sigDir=Math.sign(steer);sigT=2.2}else sigT=Math.max(0,sigT-dt);
   skyX+=dt*pct*sg.curve*90;
   const off=Math.abs(px)>1.05;
-  if(key.b)spd+=BRK*dt;else if(key.a)spd+=(accel(spd/MAXSPD)*gearK()*torqueK()+turboPush())*dt;else spd+=DEC*dt;
+  if(key.b)spd+=BRK*dt;else if(key.a){PD+=(pedalLvl-PD)*Math.min(1,dt*7);const pe=Math.pow(PD,.55);spd+=((accel(spd/MAXSPD)*gearK()*torqueK()+turboPush())*pe+DEC*.12*(1-pe))*dt}else{PD+=(0-PD)*Math.min(1,dt*9);spd+=DEC*dt}
   if(off&&spd>OFFL)spd+=OFFD*dt;
   if(key.n&&nitro.tank>0&&spd>MAXSPD*.05){nitro.on=true;spd+=MAXSPD*.10*dt}else nitro.on=false;
   nitro.tank=clamp(nitro.tank+(nitro.on?-.22:.07)*dt,0,1);nitro.k+=((nitro.on?1:0)-nitro.k)*Math.min(1,dt*(nitro.on?3:.7));
@@ -510,7 +510,7 @@ function update(dt){
   if(WORLD){px=0;vxl=0}
   if(manual&&!nitro.on){const cap=GEARMAX[gear]/KMH*MAXSPD*1.02;if(spd>cap)spd=Math.max(cap,spd-MAXSPD*.35*dt)}   // freio-motor da marcha
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
-  {const tgtB=(key.a&&!key.b&&shiftT<=0&&!pend.d)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
+  {const tgtB=(key.a&&!key.b&&shiftT<=0&&!pend.d)?clamp((rpm-2200)/2800,0,1)*Math.pow(PD,1.6):0;           // pressao alvo (bar)
    const b0=TB.b;TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));
    if(b0<.38&&TB.b>=.38&&key.a){TB.kick=1;physKick(22)}   // turbina entrou: chute de torque + corpo do carro afunda atras
    TB.kick=Math.max(0,TB.kick-dt*1.3);                    // turbina enche devagar (lag) e esvazia rapido
@@ -546,7 +546,7 @@ function torqueK(){
 }
 function engine(dt){
   const v=vkmh();
-  thr+=((key.a&&!key.b?1:0)-thr)*Math.min(1,dt*8);
+  thr+=((key.a&&!key.b?PD:0)-thr)*Math.min(1,dt*8);
   if(pend.d){pend.age+=dt;if(shiftT<=0&&((view==='cab'&&ckReady)?hw>.82&&pend.age>.12:pend.age>.2)||pend.age>.8&&shiftT<=0)commitShift()}
   if(shiftT>0)shiftT-=dt;
   else if(!manual){
@@ -1170,10 +1170,14 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);rend
 requestAnimationFrame(tick);
 window.__test={get w(){return {x:wx,z:wz,hd,gy,vl,om,spd:spd/MAXSPD*KMH,slip,crash:crashT}},setW:(x,z,h,sp)=>{wx=x;wz=z;hd=h;spd=sp/KMH*MAXSPD;vl=0;om=0},get hw(){return hw},pend,set view(v){view=v},get wheelA(){return wheelA},nitro,wiper,DROPS,BODY,WH,get slip(){return slip},get lvl(){return lvl},step,render,set:(p,x,s)=>{pos=p;px=x;spd=s},key};
 // ---------- controles ----------
+let pedalLvl=1,PD=0;   // pedal analogico: nivel do dedo (0,25..1) e posicao suavizada do pe
 const hold=(id,k)=>{const b=document.getElementById(id);
+  const lvlOf=e=>{const r=b.getBoundingClientRect();return .25+.75*clamp((e.clientY-r.top)/r.height,0,1)};   // pedal deslizante: mais embaixo = mais fundo
+  const paint=()=>{{const q=Math.round(pedalLvl*100);b.style.background='linear-gradient(to top,#2fbf6a '+q+'%,#12301f '+q+'%)'}};
   let pid=null;                                              // cada botao segue o seu proprio dedo (multitoque: acelerar + virar ao mesmo tempo)
-  const on=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(e.pointerId)}catch(_){}key[k]=1;b.classList.add('on');msg.style.opacity=0};
-  const off=e=>{if(e&&pid!==null&&e.pointerId!==pid)return;pid=null;key[k]=0;b.classList.remove('on')};
+  const on=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(e.pointerId)}catch(_){}if(k==='a'){pedalLvl=lvlOf(e);paint()}key[k]=1;b.classList.add('on');msg.style.opacity=0};
+  if(k==='a')b.addEventListener('pointermove',e=>{if(pid===e.pointerId){pedalLvl=lvlOf(e);paint()}});
+  const off=e=>{if(e&&pid!==null&&e.pointerId!==pid)return;pid=null;key[k]=0;b.classList.remove('on');if(k==='a')b.style.background=''};
   b.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off))};
 {const cvs=document.getElementById('c'),cp=e=>{const r=cvs.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
  cvs.addEventListener('pointerdown',e=>{if(!mmOn||!WORLD)return;const[x,y]=cp(e);
@@ -1194,7 +1198,7 @@ document.getElementById('gu').onclick=()=>shiftTo(1);document.getElementById('gd
  try{if(localStorage.getItem('uiOff')==='1')document.body.classList.add('ui-off')}catch(e){}ap();
  hb.onclick=()=>{document.body.classList.toggle('ui-off');ap();try{localStorage.setItem('uiOff',document.body.classList.contains('ui-off')?'1':'0')}catch(e){}}}
 const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',ArrowUp:'a',w:'a',W:'a',' ':'d'};
-addEventListener('keydown',e=>{if(km[e.key]){key[km[e.key]]=1;msg.style.opacity=0;e.preventDefault()}});
+addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q'){pedalLvl=.4;key.a=1;e.preventDefault();return}if(km[e.key]){if(km[e.key]==='a')pedalLvl=1;key[km[e.key]]=1;msg.style.opacity=0;e.preventDefault()}});
 addEventListener('keyup',e=>{if(km[e.key])key[km[e.key]]=0});
 // toque no palco: metade esquerda/direita
 const st=document.getElementById('stage');
