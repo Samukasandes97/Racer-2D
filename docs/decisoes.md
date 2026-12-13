@@ -126,3 +126,8 @@
 - Backfire: volume ~2x via compressor proprio (`bfBus`), rajadas maiores (baixa 2-3, media 3-4, alta 4-6).
 - Corte de giro (`limiterPops`): a partir de ~6700 rpm com acelerador, rajadas irregulares de 1-5 estouros com pausas variaveis, mais intensas no corte (so com anti-lag ligado).
 - Bug antigo corrigido: o gatilho de "tirou o pe" nunca disparava em fps alto (exigia a queda do acelerador em um unico quadro); agora usa trava (`liftArm`).
+
+## Torque bruto, eco e camera (dez/2026)
+- Fisica: `TQSQ` empurra a arfagem do carro enquanto a turbina empurra (frente sobe/traseira afunda); chute de +22 quando a pressao entra; mergulho de -12 na troca para cima. Camera interna e externa inclinam com a arfagem; painel desce no squat; carro externo sobe/desce 3,2x mais.
+- Eco: `bfBus` agora tem delay com realimentacao (230 ms) + reverb de rua (cauda 2,8 s); vale para estouros, alivio e flutter.
+- Camera externa mais perto: carro 0,62 -> 0,80, camera 0,22 -> 0,15 atras.

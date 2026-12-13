@@ -182,7 +182,7 @@ function drawRig(k){
   const roll=k==='c',right=k==='l2'||k==='l3',front=right?1:-1;
   const ang0=roll?-Math.atan2(2*B.r,m.w*.8):-front*Math.atan2(2*B.p,90),ang=clamp(ang0,-.035,.035);
   const pc=spd/MAXSPD,vib=Math.sin(t*2*Math.PI*(13+rpm/900))*.62*(1-.55*pc)+(Math.random()-.5)*.35;   // motor ligado: carro treme
-  const up=(roll?B.h-B.p:B.h+(right?B.r:-B.r)*.4-B.p*.3)+vib;
+  const up=(roll?B.h-B.p*3.2:B.h+(right?B.r:-B.r)*.4-B.p*.9)+vib;
   const bodyT=()=>{cg.translate(ox+m.w/2,oy+m.h);cg.rotate(ang);cg.translate(0,-up);cg.translate(-m.w/2,-m.h)};
   cg.save();bodyT();cg.drawImage(R.well,0,0);cg.restore();
   for(const nm in R.wh){
@@ -328,7 +328,7 @@ const MAXSPD=SEG*60*.6,BRK=-MAXSPD/2.5,DEC=-MAXSPD/8,OFFD=-MAXSPD/2,OFFL=MAXSPD/
 const accel=p=>MAXSPD*(.075*(1-p)+.0094);
 let pos=0,px=0,spd=0,steer=0,skyX=0,t=0,rainOn=true,filt=true;
 const TB={kick:0,b:0,p:-.45,was:0,blow:0};   // turbina 55 mm (inducer 55 mm, media): enche a partir de ~2200 rpm, pico ~1,0 bar perto de 5000 rpm; manometro no painel
-const CARS=1.5,CARW=.62;let pitS=0;const key={l:0,r:0,b:0,a:0,d:0,n:0};const nitro={on:false,tank:1,k:0};
+const CARS=1.5,CARW=.8;let pitS=0;const key={l:0,r:0,b:0,a:0,d:0,n:0};const nitro={on:false,tank:1,k:0};
 let wAng=0,wheelOn=false,wDrag=null;                                  // volante de tela: -270..270 graus (1,5 volta, igual carro de verdade)
 (function(){const wp=document.getElementById('wp'),sv=document.getElementById('wsv'),app=document.getElementById('app');
   const ang=(e,r)=>Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI;
@@ -512,7 +512,7 @@ function update(dt){
   if(WORLD){if(foot)footStep(dt);else worldStep(dt,pct)}
   {const tgtB=(key.a&&!key.b&&shiftT<=0&&!pend.d)?clamp((rpm-2200)/2800,0,1)*1.0:0;           // pressao alvo (bar)
    const b0=TB.b;TB.b+=(tgtB-TB.b)*Math.min(1,dt*(tgtB>TB.b?1.5:5));
-   if(b0<.38&&TB.b>=.38&&key.a){TB.kick=1;physKick(-7)}   // turbina entrou: chute de torque + corpo do carro afunda atras
+   if(b0<.38&&TB.b>=.38&&key.a){TB.kick=1;physKick(22)}   // turbina entrou: chute de torque + corpo do carro afunda atras
    TB.kick=Math.max(0,TB.kick-dt*1.3);                    // turbina enche devagar (lag) e esvazia rapido
    if(key.a)TB.lock=0;if(!TB.lock&&TB.was>.45&&TB.b<TB.was-.05&&!key.a&&rpm>2500){ev.push('f_blow');TB.bv=TB.was;TB.lock=1;TB.blow=.35}   // alivio (blow-off) ao tirar o pe
    TB.was=Math.max(TB.b,TB.was-dt*.6);TB.blow=Math.max(0,TB.blow-dt);
@@ -547,7 +547,7 @@ function engine(dt){
   if(shiftT>0)shiftT-=dt;
   else if(!manual){
     const r=v/GEARMAX[gear]*RPMHI;
-    if(r>7300&&gear<4){gear++;shiftT=.45;ev.push('f_shift');physKick(-6);shiftArm.t=1;turboRelief()}
+    if(r>7300&&gear<4){gear++;shiftT=.45;ev.push('f_shift');physKick(-12);shiftArm.t=1;turboRelief()}
     else if(gear>0&&r<3000){gear--;shiftT=.3;ev.push('f_blip');physKick(4);shiftArm.t=1;bfDownshift()}
   }
   const base=Math.max(900,v/GEARMAX[gear]*RPMHI);
@@ -566,7 +566,7 @@ function shiftTo(d){
   if(!pend.d)pend.age=0;pend.d=tgt-gear;shiftArm.t=1;
 }
 function commitShift(){
-  const d=Math.sign(pend.d);pend.d-=d;pend.age=0;gear+=d;shiftT=.3;shiftArm.t=1;ev.push(d>0?'f_shift':'f_blip');physKick(d>0?-5:3);
+  const d=Math.sign(pend.d);pend.d-=d;pend.age=0;gear+=d;shiftT=.3;shiftArm.t=1;ev.push(d>0?'f_shift':'f_blip');physKick(d>0?-12:7);
   if(d>0)turboRelief();else bfDownshift();
 }
 function gearK(){
@@ -594,7 +594,15 @@ function initAudio(){
 }
 // ---- backfire (estouros do escapamento, audio dele cortado em 4 estouros) e alivio/flutter da turbina, sincronizados com as trocas de marcha
 const BFQ=[],FLQ=[];let bfLast=-1;
-let BFB=null;function bfBus(){if(!BFB){BFB=AC.createDynamicsCompressor();BFB.threshold.value=-10;BFB.ratio.value=8;BFB.attack.value=.001;BFB.release.value=.12;const o=AC.createGain();o.gain.value=1.25;BFB.connect(o);o.connect(AC.destination)}return BFB}
+let BFB=null;
+function bfBus(){   // estouros/alivio: seco + eco (delay com realimentacao) + reverb de rua longa (cauda sintetica so de efeito, sem criar som novo)
+  if(!BFB){BFB=AC.createDynamicsCompressor();BFB.threshold.value=-10;BFB.ratio.value=8;BFB.attack.value=.001;BFB.release.value=.12;
+    const o=AC.createGain();o.gain.value=1.25;BFB.connect(o);o.connect(AC.destination);
+    const d=AC.createDelay(1);d.delayTime.value=.23;const fb=AC.createGain();fb.gain.value=.5;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
+    BFB.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);const ew=AC.createGain();ew.gain.value=.7;lp.connect(ew);ew.connect(AC.destination);
+    const n=AC.sampleRate*2.8|0,ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}
+    const cv=AC.createConvolver();cv.buffer=ir;const rg=AC.createGain();rg.gain.value=.55;BFB.connect(cv);lp.connect(cv);cv.connect(rg);rg.connect(AC.destination)}
+  return BFB}
 let limN=0,limB=0,liftArm=0;
 function limiterPops(dt){   // perto/no corte de giro: sequencias de estouros irregulares (rajadas de 2-5 + pausas variaveis)
   const near=rpm>RPMHI-1000&&thr>.3&&!nitro.on&&antilag,lim=rpm>RPMHI-130;
@@ -614,11 +622,11 @@ function turboRelief(){   // troca de marcha com a turbina cheia: alivio + flutt
   if(!A||!A.ready)return;const b=clamp(TB.b,0,1);if(b<.25)return;
   ev.push('f_blow');TB.bv=b;TB.lock=1;TB.blow=.35;TB.was=0;
   const T=AC.currentTime;FLQ.push({t:T+.13,v:.55*b,r:1.06},{t:T+.24,v:.35*b,r:1.12});TB.b*=.25}
-function flutterPlay(v,r){const src=AC.createBufferSource();src.buffer=A.B.f_blow;src.playbackRate.value=r;const g=AC.createGain(),T=AC.currentTime;g.gain.setValueAtTime(v,T);g.gain.linearRampToValueAtTime(0,T+.22);src.connect(g);g.connect(AC.destination);src.start(T,0,.25)}
+function flutterPlay(v,r){const src=AC.createBufferSource();src.buffer=A.B.f_blow;src.playbackRate.value=r;const g=AC.createGain(),T=AC.currentTime;g.gain.setValueAtTime(v,T);g.gain.linearRampToValueAtTime(0,T+.22);src.connect(g);g.connect(bfBus());src.start(T,0,.25)}
 function oneShot(n,vol){
   if(n==='f_pop'||n==='f_blip')popFlash=.1;
   const src=AC.createBufferSource();src.buffer=A.B[n];const g=AC.createGain();g.gain.value=vol;
-  src.connect(g);g.connect(AC.destination);src.start();
+  src.connect(g);g.connect(n==='f_blow'?bfBus():AC.destination);src.start();
 }
 function audioUpdate(){
   const T=AC.currentTime,on=soundOn?1:0;
@@ -668,7 +676,9 @@ const WR=.30;                                     // raio da roda em metros (par
 let vgy=0,view='ext',wx=0,wz=0,hd=0,gy=0,wInit=false,crashT=0,hzY=135,spdPrev=0,rough=0,slip=0,holdT=0,holdDir=0,lvl=0,vxl=0,sigDir=0,sigT=0,lightsOn=true,dashOn=true,domeOn=false,night=1,hazard=false,popFlash=0;
 const yAt=z=>{const s0=segAt(z),s1=segAt(z+SEG),f=((z%SEG)+SEG)%SEG/SEG;return s0.y+(s1.y-s0.y)*f};
 function curbStep(px,side){const e=side*px-.95;return e<=0?0:Math.min(1,e/.12)*2.4}  // meio-fio ~2,4 px
+let TQSQ=0;
 function physics(dt,sg,pct){
+  TQSQ=(key.a&&!key.b&&shiftT<=0&&!pend.d)?95*(torqueK()-1)*(1-.6*clamp(spd/MAXSPD*2,0,1)):0;   // torque bruto: a frente sobe e a traseira afunda enquanto a turbina empurra
   const ax=(spd-spdPrev)/Math.max(dt,1e-3)/MAXSPD;spdPrev=spd;
   const ay=clamp(steer*pct*.9+slip*pct*.9+sg.curve*pct*pct*.25,-1.4,1.4);
   const curv=(yAt(pos+SEG)-2*yAt(pos)+yAt(pos-SEG))/(SEG*SEG);
@@ -688,7 +698,7 @@ function physics(dt,sg,pct){
   }
   const n=3,h=dt/n;
   for(let k=0;k<n;k++){
-    let Fh=hillF-SUSP.ks*.9*pct*pct,Fp=SUSP.Kx*ax+0,Fr=SUSP.Ky*ay-35*ax,sh=0,sp=0,sr=0;   // aerodinamica abaixa o carro; torque do motor rola a carroceria
+    let Fh=hillF-SUSP.ks*.9*pct*pct,Fp=SUSP.Kx*ax+TQSQ,Fr=SUSP.Ky*ay-35*ax,sh=0,sp=0,sr=0;   // aerodinamica abaixa o carro; torque do motor rola a carroceria
     for(const w of WH){
       const hi=BODY.h+w.a*BODY.p+w.b*BODY.r,hv=BODY.hv+w.a*BODY.pv+w.b*BODY.rv;
       const F=SUSP.ks*(w.z-hi)+SUSP.cs*(w.zp-hv);sh+=F;sp+=w.a*F;sr+=w.b*F;
@@ -697,7 +707,7 @@ function physics(dt,sg,pct){
     BODY.pv+=(Fp+sp/4)*h;BODY.p+=BODY.pv*h;
     BODY.rv+=(Fr+sr/4)*h;BODY.r+=BODY.rv*h;
   }
-  BODY.h=clamp(BODY.h,-4,4);BODY.p=clamp(BODY.p,-4,4);BODY.r=clamp(BODY.r,-4,4);
+  BODY.h=clamp(BODY.h,-4,4);BODY.p=clamp(BODY.p,-6,6);BODY.r=clamp(BODY.r,-4,4);
 }
 // peca do carro: troca de marcha sacode a arfagem
 function physKick(p){BODY.pv+=p}
@@ -840,8 +850,8 @@ function drawWorld(){
   ctx.fillStyle='rgb('+HAZE+')';ctx.fillRect(0,0,W,H);
   if(W3.ready)W3.stream(wx,wz);
   if(!W3.ready||!wInit||!W3.tilesReady(wx,wz,8)){const pr=W3.ready?W3.progress():0;ctx.fillStyle='#8c93b8';ctx.font='10px monospace';ctx.fillText('carregando o mapa... '+Math.round(pr*100)+'%',W/2-70,H/2);ctx.fillStyle='#2a3050';ctx.fillRect(W/2-70,H/2+8,140,4);ctx.fillStyle='#8c93b8';ctx.fillRect(W/2-70,H/2+8,140*pr,4);return}
-  const fx=Math.sin(hd),fz=Math.cos(hd),eh=foot?.095:cabv?.05:.1,back=foot?.2:cabv?0:.22,ah=W3.height(wx+fx*.7,wz+fz*.7,gy,.05),pit=ah===null?0:clamp(ah-gy,-.075,.075);pitS+=(pit-pitS)*.05;
-  const cam={eye:[wx-fx*back,gy+eh,wz-fz*back],at:cabv?[wx+fx*1.5,gy+eh-.0015+pitS*.8,wz+fz*1.5]:foot?[wx+fx*.6,gy+.05+pitS*.3,wz+fz*.6]:[wx+fx*.75,gy+.06+pitS*.55,wz+fz*.75],fov:cabv?.95:.68,far:WFAR};
+  const fx=Math.sin(hd),fz=Math.cos(hd),eh=foot?.095:cabv?.05:.1,back=foot?.2:cabv?0:.15,ah=W3.height(wx+fx*.7,wz+fz*.7,gy,.05),pit=ah===null?0:clamp(ah-gy,-.075,.075);pitS+=(pit-pitS)*.05;
+  const cam={eye:[wx-fx*back,gy+eh,wz-fz*back],at:cabv?[wx+fx*1.5,gy+eh-.0015+pitS*.8+BODY.p*.016,wz+fz*1.5]:foot?[wx+fx*.6,gy+.05+pitS*.3,wz+fz*.6]:[wx+fx*.75,gy+.06+pitS*.55+BODY.p*.0075,wz+fz*.75],fov:cabv?.95:.68,far:WFAR};
   W3.dynBegin();Trafego.draw(W3,{x:wx,z:wz},t,gy);if(foot)drawActor();
   W3.light={d:TOD.d,c:TOD.sunC,night};
   W3.render(cam,{p:[wx,gy,wz],fwd:[fx,fz],head:lightsOn&&!foot?.08+.92*night:0},[HAZE[0]/255,HAZE[1]/255,HAZE[2]/255],TOD.amb,t);
@@ -984,7 +994,7 @@ function cabUpdate(dt){
     shP[0]+=(tx-shP[0])*Math.min(1,dt*15);shP[1]+=(ty-shP[1])*Math.min(1,dt*15)}
   hb+=((key.d&&pct>.1?1:0)-hb)*Math.min(1,dt*9);
   // balanço da cabine: inercia lateral (curva), arfagem (acelerar/frear) e buracos
-  const tx=ay*2.4+act*BODY.r*.7,ty=act*(-BODY.h*.8-BODY.p*.5);
+  const tx=ay*2.4+act*BODY.r*.7,ty=act*(-BODY.h*.8+BODY.p*2.2);
   cabX+=(tx-cabX)*Math.min(1,dt*9);cabY+=(ty-cabY)*Math.min(1,dt*9);
   cabWX=cabX*.5-slip*26;cabWY=cabY*.9;cabRoll=BODY.r*.003-ay*.012;
   armJx+=((-act*BODY.hv*.1)-armJx)*Math.min(1,dt*14);armJy+=((act*BODY.hv*.16)-armJy)*Math.min(1,dt*14);
