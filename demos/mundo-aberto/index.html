@@ -25,6 +25,7 @@ button{display:grid;place-items:center;padding:0;border-radius:14px;border:1.5px
 button svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tg button{width:46px;height:46px;border-radius:50%}
 .gl button,.gr button{height:clamp(64px,13dvh,92px)}
+.gr{grid-template-rows:repeat(3,auto)}.gr button{height:clamp(46px,9dvh,64px)}.gr #bb{grid-column:1;grid-row:1}.gr #bd{grid-column:1;grid-row:2}.gr #bn{grid-column:1;grid-row:3}.gr #ba{grid-column:2;grid-row:1/4;height:auto;border-radius:18px}   /* pedal do acelerador comprido: da espaco para deslizar o dedo entre suave e fundo */
 button:active,button.on{background:var(--neon);border-color:var(--neon);color:#1a0612}
 .tg button.on{background:var(--cyan);border-color:var(--cyan);color:#04141a}
 #tv.on{background:var(--amber);border-color:var(--amber);color:#201600}
@@ -40,7 +41,7 @@ button:active,button.on{background:var(--neon);border-color:var(--neon);color:#1
   .tg{position:absolute;left:8px;top:8px;width:auto;max-width:50%;justify-content:flex-start;gap:6px}
   .tg button{width:38px;height:38px}
   .main{position:absolute;inset:auto 10px 10px 10px;display:flex;justify-content:space-between}
-  .gl,.gr{width:auto}.gl button,.gr button{width:68px;height:62px}
+  .gl,.gr{width:auto}.gl button,.gr button{width:68px;height:62px}.gr button{height:48px}.gr #ba{height:auto}
   .gl,.gr{grid-template-columns:repeat(2,auto)}
   .ctl #wp{pointer-events:auto;background:rgba(16,21,42,.55);height:70px}
 }
@@ -558,7 +559,7 @@ function engine(dt){
   if(key.a&&!keyAPrev&&v<8&&!(WORLD&&gear>0&&false))revBlip(pedalLvl);keyAPrev=key.a;
   let target=(v<8&&key.a)?900+PD*5200:base;
   if(alT>0){alT-=dt;if(thr>.6)alT=0;else{target=Math.max(target,alR*(.5+.5*alT/1.3));}}
-  rpm+=(target-rpm)*Math.min(1,dt*(shiftT>0?4.5:(v<8&&!key.a?1.3:(thr>.5?12:5))));   // queda lenta do giro parado (audio da pisadinha) e na troca (audio vtec)
+  rpm+=(target-rpm)*Math.min(1,dt*(shiftT>0?4.5:(v<8?(key.a?4:1.3):(thr>.5?12:5))));   // queda lenta do giro parado (audio da pisadinha) e na troca (audio vtec)
   rpm=clamp(rpm,850,RPMHI+60);
   if(thr>.7)liftArm=1;if(liftArm&&thr<.5){liftArm=0;if(rpm>4500){if(antilag){alT=1.3;alR=rpm;alN=0;bfBurst(rpm)}else if(rpm>5000)ev.push(rpm>6000?'f_pop':'cut')}}   // tirou o pe: pipocos em alta, queda de giro do Civic em media
   thrPrev=thr;limiterPops(dt);
@@ -585,7 +586,7 @@ function initAudio(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{AC=new C()}catch(e){return}
   A={ready:false,L:{},B:{}};
-  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow','f_apito','f_bf0','f_bf1','f_bf2','f_bf3','idle2','rev_a','rev_b','f_shift2'];
+  const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow','f_apito','f_bf0','f_bf1','f_bf2','f_bf3','idle3','rev_a','rev_b','f_shift2'];
   Promise.all(names.map(n=>fetch('audio/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{A.B[n]=buf}))).then(()=>{
     A.lp=AC.createBiquadFilter();A.lp.type='lowpass';A.lp.frequency.value=16000;A.lp.connect(AC.destination);
     A.mst=AC.createGain();A.mst.gain.value=1;A.mst.connect(A.lp);
@@ -593,22 +594,23 @@ function initAudio(){
       const src=AC.createBufferSource();src.buffer=A.B[n];src.loop=true;
       const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(A.mst);src.start();A.L[n]={src,g};
     }
-    {const src=AC.createBufferSource();src.buffer=A.B.idle2;src.loop=true;const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(A.mst);src.start();A.L.idle2={src,g}}   // marcha lenta nova: laco periodico feito da introducao do audio dele (my_96_civic)
+    {const src=AC.createBufferSource();src.buffer=A.B.idle3;src.loop=true;const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(A.mst);src.start();A.L.idle3={src,g}}   // marcha lenta nova: cauda natural da queda de giro do audio dele (my_96_civic), tom achatado e em laco
     {const src=AC.createBufferSource();src.buffer=A.B.f_apito;src.loop=true;const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(AC.destination);src.start();A.wh={src,g}}   // assobio da turbina (loop de 3,6 kHz isolado do audio dele; a altura sobe com a pressao)
     A.ready=true;
   }).catch(()=>{});
 }
 // ---- backfire (estouros do escapamento, audio dele cortado em 4 estouros) e alivio/flutter da turbina, sincronizados com as trocas de marcha
 const BFQ=[],FLQ=[],SQ=[];let bfLast=-1;
-let duckT=0,revSrc=null,revT=0;
-function sampleOnce(n,vol,rate,dur){   // toca um trecho do audio dele (com fade-out) fora do bus do motor
+let duckT0=0,duckD=0,revSrc=null,revT=0;
+function duckK(T){if(T>=duckT0+duckD)return 1;const u=(T-duckT0)/duckD;if(u<.18)return .12;const x=(u-.18)/.82;return .12+.88*x*x*(3-2*x)}   // motor volta suave (curva S) enquanto a pisadinha some
+function sampleOnce(n,vol,rate,dur,fade){   // toca um trecho do audio dele (com fade-out) fora do bus do motor
   const src=AC.createBufferSource();src.buffer=A.B[n];src.playbackRate.value=rate||1;const g=AC.createGain(),T=AC.currentTime,d=Math.min(dur||9,src.buffer.duration/(rate||1));
-  g.gain.setValueAtTime(vol,T);if(dur){g.gain.setValueAtTime(vol,T+d*.6);g.gain.linearRampToValueAtTime(0,T+d)}
+  g.gain.setValueAtTime(vol,T);if(dur){g.gain.setValueAtTime(vol,T+d*.6);g.gain.linearRampToValueAtTime(0,T+d)}else if(fade){g.gain.setValueAtTime(vol,T+d*.3);g.gain.exponentialRampToValueAtTime(.001,T+d)}
   src.connect(g);g.connect(AC.destination);src.start(T,0,dur?dur*(rate||1):undefined);return {src,g,d}}
 function revBlip(lvl){   // pisadinha no acelerador com o carro parado: audio real do Civic (duas pisadas diferentes), motor sintetico abaixa enquanto toca
   if(!A||!A.ready||!soundOn)return;const T=AC.currentTime;if(T-revT<.22)return;revT=T;
   if(revSrc){try{revSrc.g.gain.cancelScheduledValues(T);revSrc.g.gain.setTargetAtTime(0,T,.03)}catch(e){}}
-  const hard=lvl>.68||Math.random()<.25;const r=sampleOnce(hard?'rev_b':'rev_a',.55+.45*lvl,.97+Math.random()*.08);revSrc=r;duckT=T+r.d*.92;physKick(2+3*lvl)}
+  const hard=lvl>.68||Math.random()<.25;const r=sampleOnce(hard?'rev_b':'rev_a',.55+.45*lvl,.97+Math.random()*.08,0,true);revSrc=r;duckT0=T;duckD=r.d;physKick(2+3*lvl)}
 let BFB=null;
 function bfBus(){   // estouros/alivio: seco + eco (delay com realimentacao) + reverb de rua longa (cauda sintetica so de efeito, sem criar som novo)
   if(!BFB){BFB=AC.createDynamicsCompressor();BFB.threshold.value=-10;BFB.ratio.value=8;BFB.attack.value=.001;BFB.release.value=.12;
@@ -662,7 +664,7 @@ function audioUpdate(){
   // abaixo da rotacao da fatia mais grave, entra a marcha lenta
   const wi=clamp((RPM0-rpm)/1500,0,1),sm=wi*wi*(3-2*wi);
   for(const k in w)if(k[0]==='s')w[k]*=Math.sqrt(1-sm);
-  w.idle=Math.sqrt(sm)*.6;w.idle2=Math.sqrt(sm)*(1+.07*Math.sin(T*5.3));rt.idle2=clamp(rpm/900,.85,1.9)*(1+.012*Math.sin(T*3.1));
+  w.idle=Math.sqrt(sm)*.12;w.idle3=Math.sqrt(sm)*(1+.05*Math.sin(T*4.1));rt.idle3=clamp(rpm/900,.85,3.2)*(1+.008*Math.sin(T*2.3));
   // rotacao alta: entra a gravacao mais forte (carro passando em alta), com corte de giro no limite
   const hi=clamp((rpm-6400)/1100,0,1),hs=hi*hi*(3-2*hi),lim=(rpm>RPMHI-130&&thr>.3&&!nitro.on)?1:0;
   for(const k in w)if(k[0]==='s')w[k]*=1-.7*hs;
@@ -671,8 +673,8 @@ function audioUpdate(){
   let m=on*(.45+.55*thr);                               // pe no acelerador = som cheio; sem acelerar = freio-motor
   if(shiftT>0&&gear>0)m*=.45;                           // embreagem: o som cai pela metade na troca (como no audio vtec dele), nao some
   for(const k in A.L){
-    const idle=k==='idle'||k==='idle2';
-    A.L[k].g.gain.setTargetAtTime(w[k]*(T<duckT?.1:1)*(idle?on*(thr>.3?.6:1):m),T,.03);
+    const idle=k==='idle'||k==='idle3';
+    A.L[k].g.gain.setTargetAtTime(w[k]*duckK(T)*(idle?on*(thr>.3?.6:1):m),T,.03);
     if(rt[k])A.L[k].src.playbackRate.setTargetAtTime(rt[k],T,.05);
   }
   A.lp.frequency.setTargetAtTime(2200+thr*13800,T,.08);

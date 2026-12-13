@@ -146,3 +146,8 @@
 - `f_shift2` (batida do engate, cortada do vtec) toca quando a embreagem volta (+0,26 s); o som do motor cai a 45% (nao some) e o giro cai mais devagar na troca. `f_blip` (reducao) usa um pedaco da pisadinha (`rev_a`).
 - Pisadinhas com carro parado: `rev_a`/`rev_b` conforme o nivel do pedal; giro parado segue o pedal e cai devagar (~0,8 s). Motor sintetico abaixa enquanto toca.
 - Marcha lenta nova `idle2`: laco periodico feito da introducao do my_96_civic (so 0,2 s de audio limpo: qualidade limitada), com leve oscilacao; mistura com a antiga. Tudo com corpo (+graves, saturacao leve) e volume igualado.
+
+## Pisadinha organica, marcha lenta 3 e pedal comprido (dez/2026)
+- `rev_a`/`rev_b` esticados 1,45x (WSOLA, mantem o tom), entrada lenta e cauda longa; o motor sintetico volta em curva S (`duckK`) enquanto a pisadinha some, e o giro parado sobe com taxa 4/s -> a pisadinha vira aceleracao continua nas fatias do motor.
+- Marcha lenta `idle3`: cauda natural da queda de giro do my_96_civic (1,40-2,20 s) com tom achatado em 54 Hz, laco com emenda de 150 ms; antiga `idle` caiu para 12%. `idle2` removida.
+- Pedal do acelerador ocupa a coluna direita inteira (3 linhas); freio, freio de mao e nitro na coluna esquerda.
