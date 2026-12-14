@@ -890,7 +890,7 @@ function drawWorld(){
   if(W3.ready)W3.stream(wx,wz);
   if(!W3.ready||!wInit||!W3.tilesReady(wx,wz,8)){const pr=W3.ready?W3.progress():0;ctx.fillStyle='#8c93b8';ctx.font='10px monospace';ctx.fillText('carregando o mapa... '+Math.round(pr*100)+'%',W/2-70,H/2);ctx.fillStyle='#2a3050';ctx.fillRect(W/2-70,H/2+8,140,4);ctx.fillStyle='#8c93b8';ctx.fillRect(W/2-70,H/2+8,140*pr,4);return}
   const fx=Math.sin(hd),fz=Math.cos(hd),eh=foot?.095:cabv?.05:.1,back=foot?.2:cabv?0:.15,ah=W3.height(wx+fx*.7,wz+fz*.7,gy,.05),pit=ah===null?0:clamp(ah-gy,-.075,.075);pitS+=(pit-pitS)*.05;
-  const cam={eye:[wx-fx*back,gy+eh,wz-fz*back],at:cabv?[wx+fx*1.5,gy+eh-.0015+pitS*.8+BODY.p*.016+shk.y*.006,wz+fz*1.5]:foot?[wx+fx*.6,gy+.05+pitS*.3,wz+fz*.6]:[wx+fx*.75,gy+.06+pitS*.55+BODY.p*.0075,wz+fz*.75],fov:cabv?.95:.68,far:WFAR};
+  const cam={eye:[wx-fx*back,gy+eh,wz-fz*back],at:cabv?[wx+fx*1.5,gy+eh-.27+pitS*.8+BODY.p*.016+shk.y*.006,wz+fz*1.5]:foot?[wx+fx*.6,gy+.05+pitS*.3,wz+fz*.6]:[wx+fx*.75,gy+.06+pitS*.55+BODY.p*.0075,wz+fz*.75],fov:cabv?.95:.68,far:WFAR};
   W3.dynBegin();Trafego.draw(W3,{x:wx,z:wz},t,gy);if(foot)drawActor();
   W3.light={d:TOD.d,c:TOD.sunC,night};
   W3.render(cam,{p:[wx,gy,wz],fwd:[fx,fz],head:lightsOn&&!foot?.08+.92*night:0},[HAZE[0]/255,HAZE[1]/255,HAZE[2]/255],TOD.amb,t);
@@ -1128,7 +1128,7 @@ function limbDraw(L,Gt,al,rot,piece){   // semelhanca em torno do fim do braco (
 }
 const ease=x=>x*x*(3-2*x);
 function drawCab(){
-  const C=CKJ,bw=C.base[0],ox=Math.round((W-bw)/2+cabX+shk.x),oy=Math.round(-55+cabY+shk.y),hub=C.hub;
+  const C=CKJ,bw=C.base[0],ox=Math.round((W-bw)/2+cabX+shk.x),oy=Math.round(-35+cabY+shk.y),hub=C.hub;
   // retrovisor: reflexo (espelhado e escurecido) da cena, por baixo do painel
   {const m=C.mirror,x=m[0]-1.5,y=m[1]-1.5,w=m[2]+3,h=m[3]+3;ctx.save();ctx.translate(ox+x+w,oy+y);ctx.scale(-1,1);ctx.drawImage(cv,110,50,260,85,0,0,w,h);ctx.restore();ctx.fillStyle='rgba(10,14,34,.38)';ctx.fillRect(ox+x,oy+y,w,h)}
   ctx.save();ctx.translate(ox,oy);
@@ -1217,7 +1217,7 @@ function pointAt(id){
 // toques no painel: botoes HEAT/FAN/HEAT e radio (esquerda/direita troca de estacao, centro liga/desliga)
 document.getElementById('stage').addEventListener('pointerdown',e=>{
   if(view!=='cab'||!ckReady)return;
-  const r=e.currentTarget.getBoundingClientRect(),ox=Math.round((W-CKJ.base[0])/2+cabX),oy=Math.round(-55+cabY);
+  const r=e.currentTarget.getBoundingClientRect(),ox=Math.round((W-CKJ.base[0])/2+cabX),oy=Math.round(-35+cabY);
   const x=(e.clientX-r.left)/r.width*W-ox,y=(e.clientY-r.top)/r.height*H-oy;
   for(let i=0;i<3;i++){const p=CKJ.heat[i];if(Math.abs(x-p[0])<9&&Math.abs(y-p[1])<12){
     if(i===0){defog.on=!defog.on;document.getElementById('td').classList.toggle('on',defog.on)}

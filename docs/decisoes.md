@@ -171,3 +171,4 @@
 - Parado: cabine e cena tremem/balancam pelo motor (mais forte com rpm). Pes/pedais seguem acelerador, freio e embreagem (troca de marcha).
 - Pendente de aprovacao dele: 6a marcha no cambio (arte tem 5+R), mapa dos botoes que o indicador aponta (th, ti, to sao palpites).
 - Gerador: ferramentas/arte2d/preparar_cockpit2.py (img/cockpit2/).
+- Visao interna: janela vertical do painel subiu (35 px) e a camera olha mais para baixo (horizonte dentro do para-brisa) para ver a rua; antes so aparecia ceu/predios.
