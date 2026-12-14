@@ -10,7 +10,7 @@ window.World3D=W3;
 if(!gl){W3.error='sem WebGL';return}
 // ---------- matrizes (coluna-maior) ----------
 const m4={
-  persp(f,a,n,r){const t=1/Math.tan(f/2),o=new Float32Array(16);o[0]=t/a;o[5]=t;o[10]=(r+n)/(n-r);o[11]=-1;o[14]=2*r*n/(n-r);return o},
+  persp(f,a,n,r,sh){const t=1/Math.tan(f/2),o=new Float32Array(16);o[0]=t/a;o[5]=t;o[9]=sh||0;o[10]=(r+n)/(n-r);o[11]=-1;o[14]=2*r*n/(n-r);return o},
   look(e,c,u){let zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],l=Math.hypot(zx,zy,zz);zx/=l;zy/=l;zz/=l;
     let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz);xx/=l;xy/=l;xz/=l;
     const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx,o=new Float32Array(16);
@@ -98,7 +98,7 @@ W3.render=function(cam,car,fog,tint,time){
   stream(cam.eye[0],cam.eye[2]);
   gl.viewport(0,0,480,270);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(!tex)return;
-  const M=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far),m4.look(cam.eye,cam.at,[0,1,0]));
+  const M=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far,cam.sh),m4.look(cam.eye,cam.at,[0,1,0]));
   gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3f(U.uCar,car.p[0],car.p[1],car.p[2]);gl.uniform3f(U.uFwd,car.fwd[0],0,car.fwd[1]);
   gl.uniform3f(U.uFog,fog[0],fog[1],fog[2]);gl.uniform3f(U.uTint,tint[0],tint[1],tint[2]);gl.uniform2f(U.uFogR,cam.far*.35,cam.far);gl.uniform1f(U.uHead,car.head);gl.uniform1f(U.uTime,time||0);
   const LT=W3.light,c0=W3.cfg;gl.uniform3f(U.uEye,cam.eye[0],cam.eye[1],cam.eye[2]);gl.uniform3f(U.uSunD,LT.d[0],LT.d[1],LT.d[2]);gl.uniform3f(U.uSunC,LT.c[0],LT.c[1],LT.c[2]);gl.uniform1f(U.uNight,LT.night);
@@ -165,9 +165,9 @@ function sprDraw(cam,fog,tint,M){
   gl.drawArrays(gl.TRIANGLES,0,n*6);gl.disableVertexAttribArray(A3.P);gl.disableVertexAttribArray(A3.T);gl.useProgram(pr)}
 W3.dynDraw=function(cam,fog,tint){
   W3.eye=cam.eye;
-  if(spr.length){const M0=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far),m4.look(cam.eye,cam.at,[0,1,0]));sprDraw(cam,fog,tint,M0)}
+  if(spr.length){const M0=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far,cam.sh),m4.look(cam.eye,cam.at,[0,1,0]));sprDraw(cam,fog,tint,M0)}
   if(!dn){spr=[];return}
-  const M=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far),m4.look(cam.eye,cam.at,[0,1,0]));
+  const M=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far,cam.sh),m4.look(cam.eye,cam.at,[0,1,0]));
   gl.useProgram(pr2);gl.uniformMatrix4fv(U2.uM,false,M);gl.uniform3f(U2.uFog,fog[0],fog[1],fog[2]);gl.uniform3f(U2.uTint,tint[0],tint[1],tint[2]);gl.uniform2f(U2.uFogR,cam.far*.35,cam.far);
   gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,dyn.subarray(0,dn*7),gl.DYNAMIC_DRAW);
   gl.disableVertexAttribArray(A.T);gl.disableVertexAttribArray(A.S);gl.disableVertexAttribArray(A.P);
@@ -177,7 +177,7 @@ W3.dynDraw=function(cam,fog,tint){
   gl.disableVertexAttribArray(A2.P);gl.disableVertexAttribArray(A2.C);gl.useProgram(pr);
 };
 // projeta um ponto do mundo para a tela 480x270 (para achar o horizonte)
-W3.project=function(cam,p){const M=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far),m4.look(cam.eye,cam.at,[0,1,0]));
+W3.project=function(cam,p){const M=m4.mul(m4.persp(cam.fov,480/270,.005,cam.far,cam.sh),m4.look(cam.eye,cam.at,[0,1,0]));
   const x=M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],y=M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],w=M[3]*p[0]+M[7]*p[1]+M[11]*p[2]+M[15];
   return [(x/w*.5+.5)*480,(1-(y/w*.5+.5))*270,w]};
 })();
