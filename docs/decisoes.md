@@ -177,3 +177,4 @@
 ## Cockpit: mãos grudadas e câmera sem inclinação
 - Mãos giram (roll) junto com o ângulo do volante e seguem o aro; braço estica do ombro fixo (limbDraw).
 - Câmera interna volta à altura normal; visibilidade da rua por deslocamento de lente vertical (`cam.sh`, world3d.js), sem inclinar o carro.
+- Mãos v2: cada sprite de braço separado em braço (_a, estica do ombro fixo até o pulso) e mão (_h, luva+relógio, gira rígida com o volante por cima do aro). Script: ferramentas/arte2d/separar_maos.py.
