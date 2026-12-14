@@ -172,3 +172,4 @@
 - Pendente de aprovacao dele: 6a marcha no cambio (arte tem 5+R), mapa dos botoes que o indicador aponta (th, ti, to sao palpites).
 - Gerador: ferramentas/arte2d/preparar_cockpit2.py (img/cockpit2/).
 - Visao interna: janela vertical do painel subiu (35 px) e a camera olha mais para baixo (horizonte dentro do para-brisa) para ver a rua; antes so aparecia ceu/predios.
+- Direcao: volta ao sistema antigo (mao segue o aro, braco estica) usando os frames novos: retas (e267795d) ate ~30 graus e poses de esterçar (f68ef4a2 / d1760c46) que continuam seguindo o aro ate ~57 graus. Maos sempre por cima do aro. Mao do indicador agora e a ESQUERDA.
