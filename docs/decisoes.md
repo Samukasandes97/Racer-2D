@@ -164,3 +164,10 @@
 - Recortes das folhas (RX-7 amarelo e 3 Skylines: prata, azul, cinza), 8 angulos cada, fundo removido, em `img/trafego-carros.png` (atlas 2048x448). Rumo 6 (3/4 traseira esq.) usa o 06 espelhado, porque na folha 04 e 06 mostram o mesmo lado.
 - `World3D.sprite()`: billboards texturizados com profundidade (predios tapam carros); `trafego.js` escolhe o angulo pela posicao da camera em relacao ao carro (8 setores de 45 graus). Tamanho real: RX-7 4,3 m, Skylines 4,6 m. Luz de freio acesa so quando freando; sem farois acesos nos sprites.
 - Se o atlas nao carregar, volta as caixas antigas.
+
+## Cockpit 2 (imagens do Samuel, sem redesenhar)
+- Painel = d872c2b8 (vidros transparentes, ponteiros pintados removidos); o que estava escondido atras do volante vem do painel sem volante e39760e8 (registrado, pixels reais).
+- Volante = 4e8d0108 girando; maos retas = e267795d (palma por tras do aro, dedos na frente); poses de esterçar = f68ef4a2 (esquerda) e d1760c46 (direita); mao aberta = 5a794b9f (batida); indicador = 653def8c (botoes do painel); cambio = dfb5ca0d; pedais = c61e9528; pes = 3da8fc30.
+- Parado: cabine e cena tremem/balancam pelo motor (mais forte com rpm). Pes/pedais seguem acelerador, freio e embreagem (troca de marcha).
+- Pendente de aprovacao dele: 6a marcha no cambio (arte tem 5+R), mapa dos botoes que o indicador aponta (th, ti, to sao palpites).
+- Gerador: ferramentas/arte2d/preparar_cockpit2.py (img/cockpit2/).

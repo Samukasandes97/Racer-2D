@@ -890,7 +890,7 @@ function drawWorld(){
   if(W3.ready)W3.stream(wx,wz);
   if(!W3.ready||!wInit||!W3.tilesReady(wx,wz,8)){const pr=W3.ready?W3.progress():0;ctx.fillStyle='#8c93b8';ctx.font='10px monospace';ctx.fillText('carregando o mapa... '+Math.round(pr*100)+'%',W/2-70,H/2);ctx.fillStyle='#2a3050';ctx.fillRect(W/2-70,H/2+8,140,4);ctx.fillStyle='#8c93b8';ctx.fillRect(W/2-70,H/2+8,140*pr,4);return}
   const fx=Math.sin(hd),fz=Math.cos(hd),eh=foot?.095:cabv?.05:.1,back=foot?.2:cabv?0:.15,ah=W3.height(wx+fx*.7,wz+fz*.7,gy,.05),pit=ah===null?0:clamp(ah-gy,-.075,.075);pitS+=(pit-pitS)*.05;
-  const cam={eye:[wx-fx*back,gy+eh,wz-fz*back],at:cabv?[wx+fx*1.5,gy+eh-.0015+pitS*.8+BODY.p*.016,wz+fz*1.5]:foot?[wx+fx*.6,gy+.05+pitS*.3,wz+fz*.6]:[wx+fx*.75,gy+.06+pitS*.55+BODY.p*.0075,wz+fz*.75],fov:cabv?.95:.68,far:WFAR};
+  const cam={eye:[wx-fx*back,gy+eh,wz-fz*back],at:cabv?[wx+fx*1.5,gy+eh-.0015+pitS*.8+BODY.p*.016+shk.y*.006,wz+fz*1.5]:foot?[wx+fx*.6,gy+.05+pitS*.3,wz+fz*.6]:[wx+fx*.75,gy+.06+pitS*.55+BODY.p*.0075,wz+fz*.75],fov:cabv?.95:.68,far:WFAR};
   W3.dynBegin();Trafego.draw(W3,{x:wx,z:wz},t,gy);if(foot)drawActor();
   W3.light={d:TOD.d,c:TOD.sunC,night};
   W3.render(cam,{p:[wx,gy,wz],fwd:[fx,fz],head:lightsOn&&!foot?.08+.92*night:0},[HAZE[0]/255,HAZE[1]/255,HAZE[2]/255],TOD.amb,t);
@@ -1010,19 +1010,19 @@ function post(){
 // ---------- COCKPIT (visao em primeira pessoa) ----------
 // Camadas derivadas da foto do Samuel (ferramentas/arte2d/preparar_cockpit.py): fundo com buracos (para-brisa, janelas, retrovisores),
 // volante, luvas e antebracos. Ponteiros, luzes, radio, gotas, limpador e neblina sao desenhados ao vivo pelo estado do jogo.
-const CK={};let CKC=null,ckReady=false;
-fetch('img/cockpit/cockpit.json').then(r=>r.json()).then(c=>{CKC=c;return Promise.all(['bg','wheel','gloveL','gloveR','armL','armR'].map(n=>new Promise(res=>{const i=new Image();i.onload=()=>{CK[n]=i;res()};i.onerror=res;i.src='img/cockpit/'+n+'.png'})))}).then(()=>{ckReady=!!CK.bg}).catch(()=>{});
+const CK2={};let CKJ=null,ckReady=false;
+fetch('img/cockpit2/cockpit2.json').then(r=>r.json()).then(j=>{CKJ=j;return Promise.all(['base','wheel','palmL','palmR','fingL','fingR','paL','paR','pbL','pbR','opL','opR','point','knob','pacc','pclu','pbrk','shoeL','shoeR'].map(n=>new Promise(res=>{const i=new Image();i.onload=()=>{CK2[n]=i;res()};i.onerror=res;i.src='img/cockpit2/'+n+'.png'})))}).then(()=>{ckReady=!!(CK2.base&&CKJ);if(ckReady)ckInit()}).catch(()=>{});
 GLW.grn=mkG('70,255,130');
 let shP=[0,0],hw=0,wheelA=0,wheelV=0,hb=0,cabX=0,cabY=0,cabWX=0,cabWY=0,cabRoll=0,armJx=0,armJy=0;
 const GX=[[-6,-7],[-6,7],[0,-7],[0,7],[6,-7],[6,7]],LEV={bx:404,by:260,len:34};
 const shiftArm={t:0},wiper={on:false,ph:0},defog={on:false},fog={v:0},DROPS=[],radio={on:true,f:102.3};
-const WIPERS=[[175,150,112],[300,150,104]];
+const WIPERS=[[190,158,104],[296,158,100]];
 function cabUpdate(dt){
   const sg=segAt(pos),pct=spd/MAXSPD;
   const ay=clamp(steer*pct*.9+slip*pct*.9+sg.curve*pct*pct*.25,-1.4,1.4);
   // volante: mola + amortecedor, 190 graus no total (+-95), contra-esterça no drift e treme com buracos/lombadas
   const act=clamp(pct*4,0,1);                          // parado: sem tremor nenhum
-  const tgt=clamp(steer*270-slip*100+act*((Math.random()-.5)*6*pct+clamp(BODY.hv,-4,4)*1.2),-270,270);
+  const eng=clamp((rpm-700)/6500,0,1.2),tgt=clamp(steer*270-slip*100+act*((Math.random()-.5)*6*pct+clamp(BODY.hv,-4,4)*1.2)+(1-act)*(Math.random()-.5)*(1.4+eng*5),-270,270);
   for(let i=0;i<4;i++){const h=dt/4;wheelV+=(900*(tgt-wheelA)-45*wheelV)*h;wheelA=clamp(wheelA+wheelV*h,-270,270)}
   if(Math.abs(tgt)<.2&&Math.abs(wheelA)<.2&&Math.abs(wheelV)<2){wheelA=0;wheelV=0}
   // mao no cambio: vai ate a alavanca (suave), segura enquanto troca, volta ao volante
@@ -1035,6 +1035,9 @@ function cabUpdate(dt){
   // balanço da cabine: inercia lateral (curva), arfagem (acelerar/frear) e buracos
   const tx=ay*2.4+act*BODY.r*.7,ty=act*(-BODY.h*.8+BODY.p*2.2);
   cabX+=(tx-cabX)*Math.min(1,dt*9);cabY+=(ty-cabY)*Math.min(1,dt*9);
+  {const par=clamp(1-pct*6,0,1),am=(.55+eng*1.5)*par;       // parado: motor agitado faz a cabine tremer e balancar
+   shk.x=(Math.sin(t*79)+.6*Math.sin(t*51.3+1))*am*.5+Math.sin(t*1.5)*.6*par*(.5+eng);
+   shk.y=(Math.sin(t*93+2)+.5*Math.sin(t*57))*am*.55+Math.sin(t*2.1+1)*.45*par*(.5+eng)}
   cabWX=cabX*.5-slip*26;cabWY=cabY*.9;cabRoll=BODY.r*.003-ay*.012;
   armJx+=((-act*BODY.hv*.1)-armJx)*Math.min(1,dt*14);armJy+=((act*BODY.hv*.16)-armJy)*Math.min(1,dt*14);
   // nitro: chama no escape e estouros
@@ -1105,94 +1108,125 @@ function armDraw(img,box,wrist,Wn,A){
   ctx.drawImage(img,0,r0,w,hs-r0,-ox,0,w,L);
   ctx.restore();
 }
+// ---- Cockpit 2: pecas das imagens do Samuel (ferramentas/arte2d/preparar_cockpit2.py). Nada e redesenhado: painel, volante, maos, pedais, pes e cambio sao os arquivos dele.
+const LB={},shk={x:0,y:0},ptr={t:0,x:0,y:0},ftS={l:0,r:0,c:0,b:0,lx:0};let bracT=0,cb=0,hwk=0;
+function ckInit(){
+  const g=CKJ.grip,hub=CKJ.hub,ring=CKJ.ring,rp=(deg,r)=>{const a=deg*Math.PI/180;return [hub[0]+Math.cos(a)*ring[0]*r,hub[1]+Math.sin(a)*ring[1]*r]};
+  for(const s of['L','R']){LB['palm'+s]={img:CK2['palm'+s],...g['palm'+s]};LB['fing'+s]={img:CK2['fing'+s],X:g['fing'+s].X,Y:g['fing'+s].Y}}
+  const put=(n,P)=>{const j=CKJ[n];return {img:CK2[n],X:P[0]-j.gx,Y:P[1]-j.gy,gx:j.gx,gy:j.gy,tx:j.tx,ty:j.ty}};
+  LB.paL=put('paL',rp(150,.93));LB.paR=put('paR',rp(-30,.93));LB.pbL=put('pbL',rp(-150,.93));LB.pbR=put('pbR',rp(30,.93));   // poses de esterçar (esquerda = pa, direita = pb)
+  LB.opL=put('opL',[hub[0]-74,hub[1]-40]);LB.opR=put('opR',[hub[0]+74,hub[1]-40]);   // maos abertas (batida)
+  LB.kn=put('paR',[0,0]);LB.kn.gx-=14;LB.kn.gy+=2;                                          // punho no cambio: arrumado a cada quadro
+  const pj=CKJ.point,T0=[hub[0]+118,hub[1]+112];LB.pt={img:CK2.point,X:T0[0]-pj.tx,Y:T0[1]-pj.ty,gx:pj.px,gy:pj.py,tx:pj.tx,ty:pj.ty};
+  const K=CKJ.knob;LB.knob={bx:K.bx*.8,by:K.by*.8,kx:K.kx*.8,ky:K.ky*.8,X:CKJ.base[0]*.755,Y:CKJ.base[1]*.945};   // base do cambio (px do painel)
+}
+function limbDraw(L,Gt,al,rot,piece){   // semelhanca em torno do fim do braco (fixo, fora da tela): a mao vai ate Gt e o braco acompanha
+  if(!L||al<.01)return;
+  const gx=L.X+L.gx,gy=L.Y+L.gy,tx=L.X+L.tx,ty=L.Y+L.ty,vx=gx-tx,vy=gy-ty,wx=Gt[0]-tx,wy=Gt[1]-ty;
+  const s=clamp(Math.hypot(wx,wy)/Math.hypot(vx,vy),.55,1.7),phi=Math.atan2(wy,wx)-Math.atan2(vy,vx)+(rot||0),P=piece||L;
+  ctx.save();ctx.globalAlpha=clamp(al,0,1);ctx.translate(tx,ty);ctx.rotate(phi);ctx.scale(s,s);ctx.translate(-tx,-ty);ctx.drawImage(P.img,P.X,P.Y);ctx.restore();
+}
+const ease=x=>x*x*(3-2*x);
 function drawCab(){
-  const C=CKC,ox=Math.round((W-C.size[0])/2+cabX),oy=Math.round((H-C.size[1])/2+cabY);
-  // retrovisores: reflexo (espelhado e escurecido) da cena
-  const mir=(x,y,w,h)=>{ctx.save();ctx.translate(ox+x+w,oy+y);ctx.scale(-1,1);ctx.drawImage(cv,110,50,260,85,0,0,w,h);ctx.restore();ctx.fillStyle='rgba(10,14,34,.38)';ctx.fillRect(ox+x,oy+y,w,h)};
-  mir(226,50,79,22);mir(-2,130,68,26);
+  const C=CKJ,bw=C.base[0],ox=Math.round((W-bw)/2+cabX+shk.x),oy=Math.round(-55+cabY+shk.y),hub=C.hub;
+  // retrovisor: reflexo (espelhado e escurecido) da cena, por baixo do painel
+  {const m=C.mirror,x=m[0]-1.5,y=m[1]-1.5,w=m[2]+3,h=m[3]+3;ctx.save();ctx.translate(ox+x+w,oy+y);ctx.scale(-1,1);ctx.drawImage(cv,110,50,260,85,0,0,w,h);ctx.restore();ctx.fillStyle='rgba(10,14,34,.38)';ctx.fillRect(ox+x,oy+y,w,h)}
   ctx.save();ctx.translate(ox,oy);
-  ctx.drawImage(CK.bg,0,0);
-  // para-brisa
+  ctx.drawImage(CK2.base,0,0);
+  // para-brisa: gotas, neblina
   ctx.save();ctx.beginPath();C.glass.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.clip();
   for(const d of DROPS){ctx.fillStyle='rgba(150,185,235,.45)';ctx.fillRect(d.x|0,d.y|0,Math.ceil(d.r),Math.ceil(d.r*1.4));ctx.fillStyle='rgba(235,245,255,.75)';ctx.fillRect(d.x|0,d.y|0,1,1)}
-  if(fog.v>.02){ctx.fillStyle='rgba(185,200,220,'+(fog.v*.5)+')';ctx.fillRect(90,36,360,120)}
+  if(fog.v>.02){ctx.fillStyle='rgba(185,200,220,'+(fog.v*.5)+')';ctx.fillRect(40,30,430,135)}
   ctx.restore();
-  // ponteiros: velocidade (0-140 no mostrador) e rotacao (x100)
-  const needle=(n,frac)=>{const a=(n.a0+(n.a1-n.a0)*frac)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),[x,y]=n.p;
-    ctx.lineCap='round';ctx.strokeStyle='#1a0c05';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x-c*n.tail,y-s*n.tail);ctx.lineTo(x+c*n.len,y+s*n.len);ctx.stroke();
-    ctx.strokeStyle='#e0894a';ctx.lineWidth=1.1;ctx.stroke();ctx.fillStyle='#121212';ctx.beginPath();ctx.arc(x,y,2.1,0,6.3);ctx.fill()};
-  needle(C.needle.L,clamp(vkmh()/140,0,1.05));
-  needle(C.needle.R,clamp((rpm+(Math.random()-.5)*(rpm<1500?60:25))/8000,0,1.04));
-  // manometro de turbo (acessorio no painel, direita): -0,5 a 1,5 bar
-  {const gx=386,gy=168,gr=10,a0=140,a1=400,fr=(clamp(TB.p,-.5,1.5)+.5)/2,col=dashOn?'#ffc37a':'#6a5a48';
-   ctx.fillStyle='#08080a';ctx.beginPath();ctx.arc(gx,gy,gr+1.6,0,6.3);ctx.fill();ctx.strokeStyle='#9aa0aa';ctx.lineWidth=.8;ctx.stroke();
+  // ponteiros vivos: velocidade (0-140) e rotacao (x100)
+  const needle=(g,frac)=>{const a=(141+(402-141)*frac)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x=g[0],y=g[1],len=g[2]*.9;
+    ctx.lineCap='round';ctx.strokeStyle='#1a0c05';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x-c*5,y-s*5);ctx.lineTo(x+c*len,y+s*len);ctx.stroke();
+    ctx.strokeStyle='#e0894a';ctx.lineWidth=1.1;ctx.stroke();ctx.fillStyle='#121212';ctx.beginPath();ctx.arc(x,y,2.4,0,6.3);ctx.fill()};
+  needle(C.gauge[0],clamp(vkmh()/140,0,1.05));
+  needle(C.gauge[1],clamp((rpm+(Math.random()-.5)*(rpm<1500?60:25))/8000,0,1.04));
+  // manometro de turbo (acessorio, direita do painel): -0,5 a 1,5 bar
+  {const gx=hub[0]+141,gy=hub[1]-32,gr=11,a0=140,a1=400,fr=(clamp(TB.p,-.5,1.5)+.5)/2,col=dashOn?'#ffc37a':'#6a5a48';
+   ctx.fillStyle='#08080a';ctx.beginPath();ctx.arc(gx,gy,gr+1.8,0,6.3);ctx.fill();ctx.strokeStyle='#9aa0aa';ctx.lineWidth=.8;ctx.stroke();
    ctx.fillStyle=dashOn?'#17140f':'#0d0d10';ctx.beginPath();ctx.arc(gx,gy,gr,0,6.3);ctx.fill();
    for(let i=0;i<=8;i++){const a=(a0+(a1-a0)*i/8)*Math.PI/180,v=-.5+i/4,c=Math.cos(a),sn=Math.sin(a);ctx.strokeStyle=v>1.2?'#ff5a3a':col;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(gx+c*(gr-3),gy+sn*(gr-3));ctx.lineTo(gx+c*(gr-.6),gy+sn*(gr-.6));ctx.stroke()}
    ctx.fillStyle=col;ctx.font='3px monospace';ctx.textAlign='center';ctx.fillText('BOOST',gx,gy+gr*.55);ctx.fillText('bar',gx,gy+gr*.55+3.4);
    const a=(a0+(a1-a0)*fr)*Math.PI/180;ctx.strokeStyle='#ff7a2a';ctx.lineWidth=.9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.cos(a)*(gr-1.5),gy+Math.sin(a)*(gr-1.5));ctx.stroke();
    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(gx,gy,1.2,0,6.3);ctx.fill()}
-  // luz do painel: ligada = mostradores retroiluminados (brilho quente); desligada = mostradores apagados
-  for(const gg of [C.gaugeL,C.gaugeR]){
+  // luz do painel: ligada = mostradores retroiluminados; desligada = apagados
+  for(const gg of C.gauge){
     if(dashOn){ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(gg[0],gg[1],2,gg[0],gg[1],gg[2]+9);gr.addColorStop(0,'rgba(255,170,70,'+(.05+.2*night)+')');gr.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(gg[0],gg[1],gg[2]+9,0,6.3);ctx.fill();ctx.restore()}
     else{ctx.fillStyle='rgba(4,3,3,.66)';ctx.beginPath();ctx.arc(gg[0],gg[1],gg[2]+1.5,0,6.3);ctx.fill()}}
   // luzes do painel: setas (verdes), freio de mao (vermelha)
   const sigL=hazard||(sigT>0&&sigDir<0),sigR=hazard||(sigT>0&&sigDir>0),bk=Math.floor(t*3)%2===0;
   const lamp=(p,on,off,onc,gl)=>{ctx.fillStyle=on?onc:off;ctx.fillRect(p[0]-2.5,p[1]-1.8,5,3.6);if(on){ctx.save();ctx.globalCompositeOperation='lighter';glow(GLW[gl],p[0],p[1],7,.7);ctx.restore();ctx.globalAlpha=1}};
-  lamp(C.lampTurnL,sigL&&bk,'#0d2415','#78ff9a','grn');lamp(C.lampTurnR,sigR&&bk,'#0d2415','#78ff9a','grn');lamp(C.lampRed,key.d&&spd>0,'#2e0806','#ff4a38','red');
-  // botoes HEAT/FAN/HEAT: desembaçar, limpador, faróis (LED laranja quando ligados)
-  [defog.on,wiper.on,lightsOn].forEach((on,i)=>{const p=C.heat[i];ctx.fillStyle=on?(dashOn?'#ffb23a':'#7a5a22'):'#3a2a14';ctx.fillRect(p[0]-1,p[1]-6,3,1)});
-  // radio
-  ctx.fillStyle=dashOn?'#0b1c28':'#05070a';ctx.fillRect(C.radio[0]-8,C.radio[1]-3,25,8);
-  if(radio.on&&dashOn)pxText(radio.f.toFixed(1),C.radio[0]-6,C.radio[1]-2,'#7fd8ff');
-  // volante (rigido com o eixo), antebraços esticados ate as luvas, luvas
-  const th=wheelA*Math.PI/180,H0=C.hub,rot=(p,a)=>[H0[0]+(p[0]-H0[0])*Math.cos(a)-(p[1]-H0[1])*Math.sin(a),H0[1]+(p[0]-H0[0])*Math.sin(a)+(p[1]-H0[1])*Math.cos(a)];
-  ctx.save();ctx.translate(H0[0],H0[1]);ctx.rotate(th);ctx.drawImage(CK.wheel,C.wheelBox[0]-H0[0],C.wheelBox[1]-H0[1]);ctx.restore();
-  const kx=LEV.bx+shP[0],ky=LEV.by-LEV.len+shP[1];
-  {const bx=LEV.bx,by=LEV.by;                                   // alavanca de cambio (arte propria, mesmo estilo: contorno preto + sombreado)
-   ctx.fillStyle='#050507';ctx.beginPath();ctx.ellipse(bx,by,17,6,0,0,6.3);ctx.fill();ctx.fillStyle='#3a3f4c';ctx.beginPath();ctx.ellipse(bx,by-1.2,14,4.4,0,0,6.3);ctx.fill();
-   ctx.fillStyle='#0b0c10';ctx.beginPath();ctx.ellipse(bx,by-2,8,2.6,0,0,6.3);ctx.fill();   // abertura da grade em H
-   ctx.lineCap='round';ctx.strokeStyle='#000';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(bx,by-1);ctx.lineTo(kx,ky);ctx.stroke();
-   ctx.strokeStyle='#8a93a8';ctx.lineWidth=4.6;ctx.stroke();ctx.strokeStyle='#9aa3b8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx-.8,by-2);ctx.lineTo(kx-.8,ky);ctx.stroke();
-   ctx.fillStyle='#000';ctx.beginPath();ctx.arc(kx,ky,10,0,6.3);ctx.fill();ctx.fillStyle='#3a4050';ctx.beginPath();ctx.arc(kx,ky,8.6,0,6.3);ctx.fill();
-   ctx.fillStyle='#596175';ctx.beginPath();ctx.arc(kx-1.2,ky-1.5,6.2,0,6.3);ctx.fill();ctx.fillStyle='#c4ccdf';ctx.fillRect(kx-5.5,ky-5.5,4,2);
-   pxText(String(gear+1),kx-1,ky-2.5,'#ffb23a');pxText(String(gear+1),kx,ky-2.5,'#ffb23a')}
-  for(const [side,key2,gl] of [[-1,'armL','gloveL'],[1,'armR','gloveR']]){
-    const a=C[key2],img=CK[key2],isR=side>0,g=CK[gl],b=C[gl].box;
-    const grip=isR?Math.max(hb,hw):0,ang=th*(1-.88*grip)+(isR?hw*(shP[0]*.012-shP[1]*.012):0);
-    let off=[0,0];
-    if(isR){
-      const gc=[b[0]+g.width/2,b[1]+g.height/2],rc=rot(gc,ang);
-      const sx=(kx-3-rc[0])*hw,sy=(ky+32-rc[1])*hw-Math.sin(Math.PI*hw)*9;           // trajetoria ate a alavanca, com arco
-      off=[sx*1+hb*(1-hw)*26,sy+hb*(1-hw)*34];
-    }
-    const jx=armJx*1.5,jy=armJy*1.5,w0=a.wrist,wn0=rot(w0,ang),Wn=[wn0[0]+off[0]+jx,wn0[1]+off[1]+jy];
-    const A=[w0[0]+side*6,w0[1]+(img.height-(w0[1]-a.box[1]))];
-    armDraw(img,a.box,w0,Wn,A);
-    const cp=rot(b,ang);
-    ctx.save();ctx.translate(cp[0]+off[0]+jx,cp[1]+off[1]+jy);ctx.rotate(ang);ctx.drawImage(g,0,0);ctx.restore();
-  }
+  lamp(C.lamps.L,sigL&&bk,'rgba(8,30,16,.55)','#78ff9a','grn');lamp(C.lamps.R,sigR&&bk,'rgba(8,30,16,.55)','#78ff9a','grn');lamp(C.lamps.red,key.d&&spd>0,'rgba(40,6,4,.35)','#ff4a38','red');
+  // botoes HEAT/FAN/HEAT: LED laranja quando ligados
+  [defog.on,wiper.on,lightsOn].forEach((on,i)=>{const p=C.heat[i];ctx.fillStyle=on?(dashOn?'#ffb23a':'#7a5a22'):'#3a2a14';ctx.fillRect(p[0]-1.5,p[1]-13,3,1.2)});
+  // radio (a frequencia viva cobre os digitos pintados)
+  {const q=C.radio;ctx.fillStyle=dashOn?'#0b2230':'#05070a';ctx.fillRect(q[0]-9,q[1]-3,18,6);if(radio.on&&dashOn)pxText(radio.f.toFixed(1),q[0]-7.5,q[1]-2,'#7fd8ff')}
+  // pedais e pes: acelerador = pe direito (nivel do pedal), freio/embreagem = pe esquerdo
+  const pa=key.a?PD:0,pbk=key.b?1:0,pcl=shiftArm.t>0?1:0;
+  ftS.r+=(pa-ftS.r)*Math.min(1,dtLast*14);ftS.b+=(pbk-ftS.b)*Math.min(1,dtLast*16);ftS.c+=(pcl-ftS.c)*Math.min(1,dtLast*13);
+  const pedal=(n,x,y,p)=>{const im=CK2[n];ctx.save();ctx.translate(x,y-p*3.2);ctx.scale(1-.16*p,1-.2*p);ctx.drawImage(im,-im.width/2,-im.height*.7);ctx.restore()};
+  const PX=[[182,289],[213,289],[264,288]];
+  pedal('pclu',PX[0][0],PX[0][1],ftS.c);pedal('pbrk',PX[1][0],PX[1][1],ftS.b);pedal('pacc',PX[2][0],PX[2][1],ftS.r);
+  {const sl=CK2.shoeL,sr=CK2.shoeR,pl=Math.max(ftS.b,ftS.c);ftS.lx+=((ftS.b>.2?1:0)-ftS.lx)*Math.min(1,dtLast*9);
+   ctx.save();ctx.translate(181+ftS.lx*22-pl*2,274-pl*7);ctx.scale(1-.1*pl,1-.12*pl);ctx.drawImage(sl,-sl.width/2,-sl.height/2);ctx.restore();
+   ctx.save();ctx.translate(292-ftS.r*14,273-ftS.r*9);ctx.scale(1-.1*ftS.r,1-.12*ftS.r);ctx.drawImage(sr,-sr.width/2,-sr.height/2);ctx.restore()}
+  // cambio (arte dele): inclina em torno da base conforme a grade em H; o punho vai ate a bola
+  const K=LB.knob,ks=.8,kb=[K.X,K.Y];
+  const ang=hw>.05?shP[0]*.014:0,syk=1+(hw>.05?shP[1]*.01:0);
+  ctx.save();ctx.translate(kb[0],kb[1]);ctx.rotate(ang);ctx.scale(ks,ks*syk);ctx.translate(-CKJ.knob.bx,-CKJ.knob.by);ctx.drawImage(CK2.knob,0,0);ctx.restore();
+  const kg=[kb[0]+Math.cos(ang)*(K.kx-K.bx)-Math.sin(ang)*(K.ky-K.by)*syk,kb[1]+Math.sin(ang)*(K.kx-K.bx)+Math.cos(ang)*(K.ky-K.by)*syk];
+  // ----- maos e volante -----
+  const th=wheelA*Math.PI/180,k=C.wheel.k,hf=clamp(th,-.55,.55);
+  const rotp=(p,a)=>{const u=p[0]-hub[0],v=(p[1]-hub[1])/k;return [hub[0]+u*Math.cos(a)-v*Math.sin(a),hub[1]+(u*Math.sin(a)+v*Math.cos(a))*k]};
+  const adeg=Math.abs(wheelA),sw=1-clamp((adeg-26)/16,0,1),pw=1-sw,left=wheelA<0;      // 0 = maos retas seguindo o aro; 1 = pose de esterçar
+  bracT=crashT>0?1.1:Math.max(0,bracT-dtLast);cb+=((bracT>0?1:0)-cb)*Math.min(1,dtLast*(bracT>0?16:4.5));
+  ptr.t=Math.max(0,ptr.t-dtLast);const pk=ptr.t>0?ease(clamp(Math.min(1.2-ptr.t,ptr.t*2.2)*2.4,0,1)):0;        // indicador: sobe, aponta, volta
+  hwk=Math.max(hw,0);const rAway=Math.max(cb,pk,Math.min(1,hwk*3)),lAway=cb;
+  const jit=[armJx*1.5+(cb>.3?(Math.random()-.5)*3:0),armJy*1.5+(cb>.3?(Math.random()-.5)*3:0)];
+  const gP={L:[LB.palmL.X+LB.palmL.gx,LB.palmL.Y+LB.palmL.gy],R:[LB.palmR.X+LB.palmR.gx,LB.palmR.Y+LB.palmR.gy]};
+  const tgt={L:rotp(gP.L,hf),R:rotp(gP.R,hf)};for(const s of['L','R']){tgt[s][0]+=jit[0];tgt[s][1]+=jit[1]}
+  const aL=sw*(1-lAway),aR=sw*(1-rAway);
+  limbDraw(LB.palmL,tgt.L,aL,0);limbDraw(LB.palmR,tgt.R,aR,0);                        // palma/antebraco por tras do aro
+  ctx.save();ctx.translate(hub[0],hub[1]);ctx.scale(1,k);ctx.rotate(th);ctx.drawImage(CK2.wheel,-C.wheel.cx,-C.wheel.cy);ctx.restore();   // volante dele, girando
+  limbDraw(LB.palmL,tgt.L,aL,0,LB.fingL);limbDraw(LB.palmR,tgt.R,aR,0,LB.fingR);       // dedos na frente do aro
+  if(pw>.01){const a=left?'pa':'pb';limbDraw(LB[a+'L'],[LB[a+'L'].X+LB[a+'L'].gx+jit[0],LB[a+'L'].Y+LB[a+'L'].gy+jit[1]],pw*(1-lAway),0);limbDraw(LB[a+'R'],[LB[a+'R'].X+LB[a+'R'].gx+jit[0],LB[a+'R'].Y+LB[a+'R'].gy+jit[1]],pw*(1-rAway),0)}
+  if(hwk>.03&&cb<.5){const e=ease(clamp(hwk,0,1)),from=rotp(gP.R,hf),G=[from[0]+(kg[0]-from[0])*e+jit[0],from[1]+(kg[1]-from[1])*e+jit[1]];   // punho (com relogio) vai ate a bola do cambio
+    LB.kn.X=kg[0]-LB.kn.gx;LB.kn.Y=kg[1]-LB.kn.gy;limbDraw(LB.kn,G,Math.min(1,hwk*3)*(1-cb),0)}
+  if(pk>.02&&cb<.5){const T=ptr.p||[hub[0],hub[1]],T0=[T[0]*.75+hub[0]*.25,352];LB.pt.X=T0[0]-LB.pt.tx;LB.pt.Y=T0[1]-LB.pt.ty;   // o braco sobe de baixo ate o botao
+    limbDraw(LB.pt,[T0[0]+(T[0]-T0[0])*pk,T0[1]+(T[1]-T0[1])*pk+(1-pk)*30],Math.min(1,pk*3),0)}
+  if(cb>.02){const e=ease(clamp(cb,0,1)),j=()=>(Math.random()-.5)*(crashT>0?4:1.4);
+    for(const s of['L','R']){const L=LB['op'+s],G0=[L.X+L.gx,L.Y+L.gy],lo=[G0[0]+(s==='L'?-26:26),G0[1]+70];limbDraw(L,[lo[0]+(G0[0]-lo[0])*e+j(),lo[1]+(G0[1]-lo[1])*e+j()],e,0)}}
   if(domeOn){                                                     // luz do teto: lente + luz quente caindo sobre o painel e as maos
-    ctx.save();ctx.globalCompositeOperation='lighter';const dg=ctx.createRadialGradient(249,26,4,249,70,230);dg.addColorStop(0,'rgba(255,232,185,.75)');dg.addColorStop(.5,'rgba(255,214,150,.32)');dg.addColorStop(1,'rgba(255,200,120,0)');
-    ctx.fillStyle=dg;ctx.fillRect(0,0,C.size[0],C.size[1]);ctx.restore();ctx.fillStyle='#fff3d2';ctx.fillRect(228,22,42,4);ctx.fillStyle='#ffe0a0';ctx.fillRect(228,26,42,1)}
+    ctx.save();ctx.globalCompositeOperation='lighter';const dg=ctx.createRadialGradient(hub[0],30,4,hub[0],80,230);dg.addColorStop(0,'rgba(255,232,185,.75)');dg.addColorStop(.5,'rgba(255,214,150,.32)');dg.addColorStop(1,'rgba(255,200,120,0)');
+    ctx.fillStyle=dg;ctx.fillRect(0,0,C.base[0],C.base[1]);ctx.restore();ctx.fillStyle='#fff3d2';ctx.fillRect(hub[0]-21,24,42,4);ctx.fillStyle='#ffe0a0';ctx.fillRect(hub[0]-21,28,42,1)}
   ctx.restore();
   // limpadores
   if(wiper.ph>0||wiper.on){ctx.save();ctx.translate(ox,oy);const a=wiperAng()*Math.PI/180;ctx.strokeStyle='#0c0c10';ctx.lineWidth=1.6;ctx.lineCap='round';
     for(const [x,y,L] of WIPERS){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*L,y-Math.sin(a)*L);ctx.stroke()}ctx.restore()}
   if(nitro.k>.05){const g=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.9);g.addColorStop(0,'rgba(255,90,20,0)');g.addColorStop(1,'rgba(255,90,20,'+(.28*nitro.k)+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 }
+// o indicador aponta para o botao do painel (ou onde o botao da tela mexe): id do botao -> ponto no painel
+function pointAt(id){
+  if(!ckReady)return;const C=CKJ,h=C.heat,g=C.gauge,hub=C.hub;
+  const M={td:h[0],tw:h[1],tl:h[2],ti:[g[0][0],g[0][1]+10],th:[hub[0],hub[1]-48],to:[hub[0],26],};
+  if(M[id]){ptr.p=M[id];ptr.t=1.2}
+}
 // toques no painel: botoes HEAT/FAN/HEAT e radio (esquerda/direita troca de estacao, centro liga/desliga)
 document.getElementById('stage').addEventListener('pointerdown',e=>{
   if(view!=='cab'||!ckReady)return;
-  const r=e.currentTarget.getBoundingClientRect(),ox=Math.round((W-CKC.size[0])/2+cabX),oy=Math.round((H-CKC.size[1])/2+cabY);
+  const r=e.currentTarget.getBoundingClientRect(),ox=Math.round((W-CKJ.base[0])/2+cabX),oy=Math.round(-55+cabY);
   const x=(e.clientX-r.left)/r.width*W-ox,y=(e.clientY-r.top)/r.height*H-oy;
-  for(let i=0;i<3;i++){const p=CKC.heat[i];if(Math.abs(x-p[0])<7&&Math.abs(y-p[1])<7){
+  for(let i=0;i<3;i++){const p=CKJ.heat[i];if(Math.abs(x-p[0])<9&&Math.abs(y-p[1])<12){
     if(i===0){defog.on=!defog.on;document.getElementById('td').classList.toggle('on',defog.on)}
     else if(i===1){wiper.on=!wiper.on;document.getElementById('tw').classList.toggle('on',wiper.on)}
     else document.getElementById('tl').click();
-    e.stopImmediatePropagation();return}}
-  const q=CKC.radio;if(x>q[0]-9&&x<q[0]+18&&y>q[1]-5&&y<q[1]+7){
-    if(x<q[0]-1)radio.f=radio.f<=88.2?107.9:Math.round((radio.f-.2)*10)/10;else if(x>q[0]+9)radio.f=radio.f>=107.8?88.1:Math.round((radio.f+.2)*10)/10;else radio.on=!radio.on;
-    e.stopImmediatePropagation()}
+    ptr.p=p;ptr.t=1.2;e.stopImmediatePropagation();return}}
+  const q=CKJ.radio;if(x>q[0]-21&&x<q[0]+21&&y>q[1]-7&&y<q[1]+8){
+    if(x<q[0]-8)radio.f=radio.f<=88.2?107.9:Math.round((radio.f-.2)*10)/10;else if(x>q[0]+8)radio.f=radio.f>=107.8?88.1:Math.round((radio.f+.2)*10)/10;else radio.on=!radio.on;
+    ptr.p=q;ptr.t=1.2;e.stopImmediatePropagation()}
 },true);
 
 // ---------- loop ----------
@@ -1245,7 +1279,7 @@ st.addEventListener('pointerdown',e=>{if(tk){key[tk]=0}tk=side(e);tkId=e.pointer
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 ['gesturestart','gesturechange','gestureend','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
-const tg=(id,fn)=>{const b=document.getElementById(id);b.onclick=()=>{const v=fn();b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}};
+const tg=(id,fn)=>{const b=document.getElementById(id);b.onclick=()=>{if(view==='cab')pointAt(id);const v=fn();b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}};
 tg('tf',()=>filt=!filt);tg('tg',()=>manual=!manual);tg('ta',()=>antilag=!antilag);tg('tvt',()=>vtm=!vtm);tg('tv',()=>{view=view==='cab'?'ext':'cab';return view==='cab'});tg('tw',()=>wiper.on=!wiper.on);tg('td',()=>defog.on=!defog.on);tg('tl',()=>lightsOn=!lightsOn);tg('ti',()=>dashOn=!dashOn);tg('tt',()=>{TOD.h=(TOD.h+3)%24;return false});tg('to',()=>domeOn=!domeOn);tg('th',()=>hazard=!hazard);
 addEventListener('keydown',e=>{if(e.key==='l'||e.key==='L')document.getElementById('tl').click();if(!e.repeat&&(e.key==='f'||e.key==='F'))toggleFoot();if(!e.repeat&&(e.key==='m'||e.key==='M'))document.getElementById('tm').click();if(e.key==='h'||e.key==='H')document.getElementById('th').click();if(e.key==='t'||e.key==='T')document.getElementById('tt').click();if(e.key==='i'||e.key==='I')document.getElementById('ti').click();if(e.key==='o'||e.key==='O')document.getElementById('to').click();if(!e.repeat&&(e.key==='e'||e.key==='E'))shiftTo(1);if(!e.repeat&&(e.key==='z'||e.key==='Z'))shiftTo(-1);if(e.key==='c'||e.key==='C')document.getElementById('tv').click();if(e.key==='q'||e.key==='Q')document.getElementById('tw').click();if(e.key==='Shift'||e.key==='n'||e.key==='N')key.n=1});addEventListener('keyup',e=>{if(e.key==='Shift'||e.key==='n'||e.key==='N')key.n=0});tg('ts',()=>{soundOn=!soundOn;return soundOn});tg('tr',()=>rainOn=!rainOn);
 </script>
