@@ -1011,7 +1011,7 @@ function post(){
 // Camadas derivadas da foto do Samuel (ferramentas/arte2d/preparar_cockpit.py): fundo com buracos (para-brisa, janelas, retrovisores),
 // volante, luvas e antebracos. Ponteiros, luzes, radio, gotas, limpador e neblina sao desenhados ao vivo pelo estado do jogo.
 const CK2={};let CKJ=null,ckReady=false;
-fetch('img/cockpit2/cockpit2.json').then(r=>r.json()).then(j=>{CKJ=j;return Promise.all(['base','wheel','palmL_a','palmL_h','palmR_a','palmR_h','paL_a','paL_h','paR_a','paR_h','pbL_a','pbL_h','pbR_a','pbR_h','palmL','palmR','fingL','fingR','paL','paR','pbL','pbR','opL','opR','point','knob','pacc','pclu','pbrk','shoeL','shoeR'].map(n=>new Promise(res=>{const i=new Image();i.onload=()=>{CK2[n]=i;res()};i.onerror=res;i.src='img/cockpit2/'+n+'.png'})))}).then(()=>{ckReady=!!(CK2.base&&CKJ);if(ckReady)ckInit()}).catch(()=>{});
+fetch('img/cockpit2/cockpit2.json').then(r=>r.json()).then(j=>{CKJ=j;return Promise.all(['base','wheel','palmL_s','palmR_s','paL_s','paR_s','pbL_s','pbR_s','fingL','fingR','opL','opR','point','knob','pacc','pclu','pbrk','shoeL','shoeR'].map(n=>new Promise(res=>{const i=new Image();i.onload=()=>{CK2[n]=i;res()};i.onerror=res;i.src='img/cockpit2/'+n+'.png'})))}).then(()=>{ckReady=!!(CK2.base&&CKJ);if(ckReady)ckInit()}).catch(()=>{});
 GLW.grn=mkG('70,255,130');
 let shP=[0,0],hw=0,wheelA=0,wheelV=0,hb=0,cabX=0,cabY=0,cabWX=0,cabWY=0,cabRoll=0,armJx=0,armJy=0;
 const GX=[[-6,-7],[-6,7],[0,-7],[0,7],[6,-7],[6,7]],LEV={bx:404,by:260,len:34};
@@ -1115,9 +1115,9 @@ function ckInit(){
   for(const s of['L','R']){LB['palm'+s]={img:CK2['palm'+s],...g['palm'+s]};LB['fing'+s]={img:CK2['fing'+s],X:g['fing'+s].X,Y:g['fing'+s].Y}}
   const put=(n,P)=>{const j=CKJ[n];return {img:CK2[n],X:P[0]-j.gx,Y:P[1]-j.gy,gx:j.gx,gy:j.gy,tx:j.tx,ty:j.ty}};
   LB.paL=put('paL',rp(150,.93));LB.paR=put('paR',rp(-30,.93));LB.pbL=put('pbL',rp(-150,.93));LB.pbR=put('pbR',rp(30,.93));   // poses de esterçar (esquerda = pa, direita = pb)
-  for(const n of['palmL','palmR','paL','paR','pbL','pbR']){const L=LB[n];L.cut=({palmL:70,palmR:70,paL:45,paR:48,pbL:59,pbR:34})[n];L.arm={img:CK2[n+'_a'],X:L.X,Y:L.Y};L.hnd={img:CK2[n+'_h'],X:L.X,Y:L.Y}}
+  for(const n of['palmL','palmR','paL','paR','pbL','pbR']){const L=LB[n];L.cut=({palmL:70,palmR:70,paL:45,paR:48,pbL:59,pbR:34})[n];const sh=CK2[n+'_s'],sw2=sh?sh.width/2:0;L.arm={img:sh,X:L.X,Y:L.Y,sx:0,w:sw2};L.hnd={img:sh,X:L.X,Y:L.Y,sx:sw2,w:sw2}}
   LB.opL=put('opL',[hub[0]-74,hub[1]-40]);LB.opR=put('opR',[hub[0]+74,hub[1]-40]);   // maos abertas (batida)
-  LB.kn=put('paR',[0,0]);LB.kn.gx-=14;LB.kn.gy+=2;                                          // punho no cambio: arrumado a cada quadro
+  LB.kn=put('paR',[0,0]);LB.kn.gx-=14;LB.kn.gy+=2;LB.kn.cut=48;LB.kn.arm={img:CK2.paR_s,X:0,Y:0,sx:0,w:CK2.paR_s.width/2};LB.kn.hnd={img:CK2.paR_s,X:0,Y:0,sx:CK2.paR_s.width/2,w:CK2.paR_s.width/2};                                          // punho no cambio: arrumado a cada quadro
   const pj=CKJ.point,T0=[hub[0]+118,hub[1]+112];LB.pt={img:CK2.point,X:T0[0]-pj.tx,Y:T0[1]-pj.ty,gx:pj.px,gy:pj.py,tx:pj.tx,ty:pj.ty};
   const K=CKJ.knob;LB.knob={bx:K.bx*.8,by:K.by*.8,kx:K.kx*.8,ky:K.ky*.8,X:CKJ.base[0]*.755,Y:CKJ.base[1]*.945};   // base do cambio (px do painel)
 }
@@ -1127,8 +1127,8 @@ function limbSplit(L,Gt,al,roll,fing){   // braco esticado (ombro fixo, estica n
   const wxp=tx+ux*cu,wyp=ty+uy*cu,vx=wxp-tx,vy=wyp-ty,rr=roll||0,cs=Math.cos(rr),sn=Math.sin(rr),dx=wxp-gx,dy=wyp-gy;
   const Wt=[Gt[0]+dx*cs-dy*sn,Gt[1]+dx*sn+dy*cs],wx=Wt[0]-tx,wy=Wt[1]-ty;     // pulso depois de girar a mao
   const sl=clamp(Math.hypot(wx,wy)/Math.hypot(vx,vy),.5,2.8),ph=Math.atan2(wy,wx),a0=Math.atan2(vy,vx);
-  ctx.save();ctx.globalAlpha=clamp(al,0,1);ctx.translate(tx,ty);ctx.rotate(ph);ctx.scale(sl,1);ctx.rotate(-a0);ctx.translate(-tx,-ty);ctx.drawImage(L.arm.img,L.arm.X,L.arm.Y);ctx.restore();
-  ctx.save();ctx.globalAlpha=clamp(al,0,1);ctx.translate(Gt[0],Gt[1]);ctx.rotate(roll||0);ctx.translate(-gx,-gy);ctx.drawImage(L.hnd.img,L.hnd.X,L.hnd.Y);if(fing)ctx.drawImage(fing.img,fing.X,fing.Y);ctx.restore();
+  ctx.save();ctx.globalAlpha=clamp(al,0,1);ctx.translate(tx,ty);ctx.rotate(ph);ctx.scale(sl,1);ctx.rotate(-a0);ctx.translate(-tx,-ty);ctx.drawImage(L.arm.img,L.arm.sx,0,L.arm.w,L.arm.img.height,L.arm.X,L.arm.Y,L.arm.w,L.arm.img.height);ctx.restore();
+  ctx.save();ctx.globalAlpha=clamp(al,0,1);ctx.translate(Gt[0],Gt[1]);ctx.rotate(roll||0);ctx.translate(-gx,-gy);ctx.drawImage(L.hnd.img,L.hnd.sx,0,L.hnd.w,L.hnd.img.height,L.hnd.X,L.hnd.Y,L.hnd.w,L.hnd.img.height);if(fing)ctx.drawImage(fing.img,fing.X,fing.Y);ctx.restore();
 }
 function limbDraw(L,Gt,al,rot,piece,roll){   // semelhanca em torno do fim do braco (fixo, fora da tela): a mao vai ate Gt e o braco acompanha
   if(!L||al<.01)return;
@@ -1204,7 +1204,7 @@ function drawCab(){
   if(pw>.01){const a=left?'pa':'pb',t0=left?-.52:.52;                                   // poses de esterçar
     for(const sd of['L','R']){const L=LB[a+sd],G0=[L.X+L.gx,L.Y+L.gy],G=rotp(G0,hf-t0);limbSplit(L,[G[0]+jit[0],G[1]+jit[1]],pw*(1-(sd==='L'?lAway:rAway)),hf-t0)}}
   if(hwk>.03&&cb<.5){const e=ease(clamp(hwk,0,1)),from=rotp(gP.R,hs),G=[from[0]+(kg[0]-from[0])*e+jit[0],from[1]+(kg[1]-from[1])*e+jit[1]];   // punho (com relogio) vai ate a bola do cambio
-    LB.kn.X=kg[0]-LB.kn.gx;LB.kn.Y=kg[1]-LB.kn.gy;limbDraw(LB.kn,G,Math.min(1,hwk*3)*(1-cb),0)}
+    LB.kn.X=kg[0]-LB.kn.gx;LB.kn.Y=kg[1]-LB.kn.gy;LB.kn.arm.X=LB.kn.hnd.X=LB.kn.X;LB.kn.arm.Y=LB.kn.hnd.Y=LB.kn.Y;limbSplit(LB.kn,G,Math.min(1,hwk*3)*(1-cb),0)}
   if(pk>.02&&cb<.5){const T=ptr.p||[hub[0],hub[1]],T0=[hub[0]-112+(T[0]-hub[0]+112)*.3,352];LB.pt.X=T0[0]-LB.pt.tx;LB.pt.Y=T0[1]-LB.pt.ty;   // o braco sobe de baixo ate o botao
     limbDraw(LB.pt,[T0[0]+(T[0]-T0[0])*pk,T0[1]+(T[1]-T0[1])*pk+(1-pk)*30],Math.min(1,pk*3),0)}
   if(cb>.02){const e=ease(clamp(cb,0,1)),j=()=>(Math.random()-.5)*(crashT>0?4:1.4);
