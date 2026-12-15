@@ -17,6 +17,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .hud small{color:var(--muted);font-size:.7em;margin-left:3px}
 .msg{position:absolute;left:8px;bottom:6px;font-family:ui-monospace,monospace;font-size:10px;color:var(--muted);transition:opacity .5s;pointer-events:none}
 .ctl{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#mz{position:absolute;inset:0;z-index:9;background:#050607;display:flex;align-items:center;justify-content:center;overflow:hidden}#mz[hidden]{display:none}#mzi{height:100%;aspect-ratio:1;object-fit:contain;will-change:transform}#mzt{position:absolute;left:10px;bottom:8px;font:700 13px monospace;color:#ffb347;text-shadow:0 0 6px #000}#mzx{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff}#mzx svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}.tg button[hidden]{display:none}
 .tg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .main{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .gl,.gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -59,10 +60,11 @@ button:active,button.on{background:var(--neon);border-color:var(--neon);color:#1
     <canvas id="c2" aria-hidden="true"></canvas>
     <button id="hb" class="hb" title="Ocultar/mostrar ícones" aria-label="Ocultar ou mostrar ícones" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <div class="hud" id="hud">0<small>km/h</small></div>
+    <div id="mz" hidden aria-label="Motor ligado"><img id="mzi" src="img/motor.jpg" alt="Motor i-VTEC turbo"><div id="mzt">900 rpm</div><button id="mzx" aria-label="Fechar a lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="msg" id="msg">teclado: setas/WASD · Espaço freio de mão · N nitro · E/Z marcha · C câmera</div>
   </div>
   <div class="ctl">
-    <div class="tg"><button id="tv" class="" title="Câmera 1ª pessoa (C)" aria-label="Câmera 1ª pessoa (C)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="tp" class="" title="Sair/entrar no carro (F)" aria-label="Sair/entrar no carro (F)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6"/><path d="M12 9v6M8 11l4-2 4 2M12 15l-3 6M12 15l3 6"/></svg></button><button id="tm" class=" on" title="Minimapa (M)" aria-label="Minimapa (M)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0113 0c0 5.300-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg></button><button id="tl" class=" on" title="Faróis (L)" aria-label="Faróis (L)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 21h4M12 3a6 6 0 00-3.5 10.8V16h7v-2.2A6 6 0 0012 3z"/></svg></button><button id="th" class="" title="Pisca-alerta (H)" aria-label="Pisca-alerta (H)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.2"/></svg></button><button id="tw" class="" title="Limpador (Q)" aria-label="Limpador (Q)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0118 0M12 18l5.5-9"/></svg></button><button id="td" class="" title="Desembaçar" aria-label="Desembaçar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7c2-2 3 2 5 0s3 2 5 0 3 2 5 0M4 12c2-2 3 2 5 0s3 2 5 0 3 2 5 0M4 17c2-2 3 2 5 0s3 2 5 0 3 2 5 0"/></svg></button><button id="tg" class="" title="Câmbio manual" aria-label="Câmbio manual" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" stroke="none">M</text></svg></button><button id="tvt" class="" title="Motor VTEC (teste)" aria-label="Motor VTEC (teste)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V8l4 4 4-6 4 6 4-4v10z"/></svg></button><button id="ta" class=" on" title="Anti-lag" aria-label="Anti-lag" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c1 4 6 5 6 10.5a6 6 0 01-12 0c0-2.200 1-3.500 2.500-4.500 0 2 1 3 2 3 0-4 0-6 1.500-9z"/></svg></button><button id="tf" class=" on" title="Filtro pixel-art" aria-label="Filtro pixel-art" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500"/><rect x="13.500" y="4" width="6.500" height="6.500"/><rect x="4" y="13.500" width="6.500" height="6.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500"/></svg></button><button id="tr" class=" on" title="Chuva" aria-label="Chuva" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a4 4 0 010-8 5 5 0 019.500 1A3.500 3.500 0 0116.500 14zM9 17l-1 3.500M13 17l-1 3.500M17 17l-1 3.500"/></svg></button><button id="ts" class=" on" title="Som do motor" aria-label="Som do motor" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16 9a4 4 0 010 6M18.500 6a8 8 0 010 12"/></svg></button><button id="tk" class="on" title="Volante / setas" aria-label="Volante ou setas" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10 11.2L3.5 9.5M14 11.2l6.5-1.7"/></svg></button><button id="ti" class=" on" title="Luz do painel (I)" aria-label="Luz do painel (I)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16a9 9 0 0 1 18 0"/><path d="M12 16l4-5"/><path d="M5 20h14"/></svg></button><button id="tt" class="" title="Hora do dia: avançar 3h (T)" aria-label="Hora do dia: avançar 3h (T)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button><button id="to" class="" title="Luz do teto (O)" aria-label="Luz do teto (O)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10l2 5H5z"/><path d="M8 14l-1.5 4M12 14v5M16 14l1.5 4"/></svg></button></div>
+    <div class="tg"><button id="tv" class="" title="Câmera 1ª pessoa (C)" aria-label="Câmera 1ª pessoa (C)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="td" class="" hidden title="Abrir/fechar a porta (P)" aria-label="Abrir ou fechar a porta" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h3M15 6v3"/></svg></button><button id="tc" class="" hidden title="Abrir/fechar o capô (K)" aria-label="Abrir ou fechar o capô" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-4l-3-3H8L3 14z"/><path d="M5 11l5-7h7"/></svg></button><button id="tz" class="" hidden title="Lupa: olhar o motor (V)" aria-label="Lupa no motor" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></button><button id="tp" class="" title="Sair/entrar no carro (F)" aria-label="Sair/entrar no carro (F)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6"/><path d="M12 9v6M8 11l4-2 4 2M12 15l-3 6M12 15l3 6"/></svg></button><button id="tm" class=" on" title="Minimapa (M)" aria-label="Minimapa (M)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0113 0c0 5.300-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg></button><button id="tl" class=" on" title="Faróis (L)" aria-label="Faróis (L)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 21h4M12 3a6 6 0 00-3.5 10.8V16h7v-2.2A6 6 0 0012 3z"/></svg></button><button id="th" class="" title="Pisca-alerta (H)" aria-label="Pisca-alerta (H)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.2"/></svg></button><button id="tw" class="" title="Limpador (Q)" aria-label="Limpador (Q)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0118 0M12 18l5.5-9"/></svg></button><button id="td" class="" title="Desembaçar" aria-label="Desembaçar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7c2-2 3 2 5 0s3 2 5 0 3 2 5 0M4 12c2-2 3 2 5 0s3 2 5 0 3 2 5 0M4 17c2-2 3 2 5 0s3 2 5 0 3 2 5 0"/></svg></button><button id="tg" class="" title="Câmbio manual" aria-label="Câmbio manual" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" stroke="none">M</text></svg></button><button id="tvt" class="" title="Motor VTEC (teste)" aria-label="Motor VTEC (teste)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V8l4 4 4-6 4 6 4-4v10z"/></svg></button><button id="ta" class=" on" title="Anti-lag" aria-label="Anti-lag" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c1 4 6 5 6 10.5a6 6 0 01-12 0c0-2.200 1-3.500 2.500-4.500 0 2 1 3 2 3 0-4 0-6 1.500-9z"/></svg></button><button id="tf" class=" on" title="Filtro pixel-art" aria-label="Filtro pixel-art" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500"/><rect x="13.500" y="4" width="6.500" height="6.500"/><rect x="4" y="13.500" width="6.500" height="6.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500"/></svg></button><button id="tr" class=" on" title="Chuva" aria-label="Chuva" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a4 4 0 010-8 5 5 0 019.500 1A3.500 3.500 0 0116.500 14zM9 17l-1 3.500M13 17l-1 3.500M17 17l-1 3.500"/></svg></button><button id="ts" class=" on" title="Som do motor" aria-label="Som do motor" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16 9a4 4 0 010 6M18.500 6a8 8 0 010 12"/></svg></button><button id="tk" class="on" title="Volante / setas" aria-label="Volante ou setas" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10 11.2L3.5 9.5M14 11.2l6.5-1.7"/></svg></button><button id="ti" class=" on" title="Luz do painel (I)" aria-label="Luz do painel (I)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16a9 9 0 0 1 18 0"/><path d="M12 16l4-5"/><path d="M5 20h14"/></svg></button><button id="tt" class="" title="Hora do dia: avançar 3h (T)" aria-label="Hora do dia: avançar 3h (T)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button><button id="to" class="" title="Luz do teto (O)" aria-label="Luz do teto (O)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10l2 5H5z"/><path d="M8 14l-1.5 4M12 14v5M16 14l1.5 4"/></svg></button></div>
     <div class="main">
       <div class="gl"><div id="wp" aria-label="Volante (arraste para girar, 190 graus)"><svg id="wsv" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke-width="7"/><circle cx="50" cy="50" r="9" fill="currentColor"/><path d="M50 59v33M41 46L10 38M59 46l31-8" stroke-width="6"/><path d="M50 4v9" stroke="#ff4fa3" stroke-width="5"/></svg></div><button id="bl" class="" title="Virar à esquerda" aria-label="Virar à esquerda" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="br" class="" title="Virar à direita" aria-label="Virar à direita" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="gd" class="" title="Reduzir marcha (Z)" aria-label="Reduzir marcha (Z)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z"/><path d="M8.5 12h7"/></svg></button><button id="gu" class="" title="Subir marcha (E)" aria-label="Subir marcha (E)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z"/><path d="M8.5 12h7M12 8.5v7"/></svg></button></div>
       <div class="gr"><button id="bb" class="" title="Frear" aria-label="Frear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button id="ba" class="" title="Acelerar" aria-label="Acelerar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l6-6 6 6M6 11l6-6 6 6"/></svg></button><button id="bd" class="" title="Freio de mão (drift)" aria-label="Freio de mão (drift)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M10.5 15V9h2.2a1.7 1.7 0 010 3.4h-2.2M3.5 8a9 9 0 000 8M20.5 8a9 9 0 010 8"/></svg></button><button id="bn" class="nitro" title="Nitro" aria-label="Nitro" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5L5 14h6l-1 7.5L19 10h-6z" fill="currentColor"/></svg></button></div>
@@ -409,17 +411,33 @@ function worldStep(dt,pct){
 // ---- a pe (estilo GTA): sai do carro, anda, volta pro carro. Boneco de blocos por enquanto (sprite dele entra depois)
 let foot=false,pcar=null,walkP=0,walkV=0,mmLv=1,mmOn=true,footMsg=0;
 const carHit=(x,z)=>{if(!pcar)return false;const dx=x-pcar.x,dz=z-pcar.z,f=dx*Math.sin(pcar.hd)+dz*Math.cos(pcar.hd),l=dx*-Math.cos(pcar.hd)+dz*Math.sin(pcar.hd);return Math.abs(f)<.095&&Math.abs(l)<.042};
+const cs={door:0,hood:0,zoom:0};let ATOR=null;fetch('img/atores.json').then(r=>r.json()).then(j=>{ATOR=j}).catch(()=>{});
 function footOk(x,z){const W3=World3D,so=(a,b)=>{const h=W3.height(a,b,gy,.035);return h===null||h<gy-.09||W3.obsG(a,b,gy)||carHit(a,b)};return !(so(x+.006,z)||so(x-.006,z)||so(x,z+.006)||so(x,z-.006))}
 function footStep(dt){
   const W3=World3D;if(!W3.ready||!wInit||!W3.tilesReady(wx,wz,8))return;
   hd-=steer*1.9*dt;
-  const sp=key.a?(key.n?5.2:1.9):key.b?-1.2:0;walkV+=(sp-walkV)*Math.min(1,dt*8);
+  const sp=cs.zoom?0:key.a?(key.n?5.2:1.9):key.b?-1.2:0;walkV+=(sp-walkV)*Math.min(1,dt*8);
   const fx=Math.sin(hd),fz=Math.cos(hd),nx=wx+fx*walkV/MPU*dt,nz=wz+fz*walkV/MPU*dt;
   if(footOk(nx,nz)){wx=nx;wz=nz}else if(footOk(nx,wz))wx=nx;else if(footOk(wx,nz))wz=nz;else walkV=0;
   const h=W3.height(wx,wz,gy,.035);if(h!==null){if(h<gy-.02){vgy+=2*dt;gy=Math.max(h,gy-vgy*dt)}else{vgy=0;gy+=(h-gy)*Math.min(1,dt*14)}}
-  walkP+=Math.abs(walkV)*dt*2.4;spd=0;vl=0;om=0;
+  walkP+=Math.abs(walkV)*dt*2.4;spd=0;vl=0;om=0;footUI();
   Trafego.update(dt,t,{x:pcar.x,z:pcar.z,hd:pcar.hd,v:0});
   if(footMsg>0)footMsg-=dt}
+
+const $id=i=>document.getElementById(i);
+function enginePt(){const f=[Math.sin(pcar.hd),Math.cos(pcar.hd)];return[pcar.x+f[0]*.075,pcar.z+f[1]*.075]}
+function footUI(){
+  const near=foot&&pcar&&Math.hypot(wx-pcar.x,wz-pcar.z)<.17,ep=foot&&pcar?enginePt():[0,0],nearEng=foot&&pcar&&cs.hood&&Math.hypot(wx-ep[0],wz-ep[1])<.13;
+  $id('td').hidden=!near;$id('tc').hidden=!near;$id('tz').hidden=!nearEng;
+  $id('td').classList.toggle('on',!!cs.door);$id('tc').classList.toggle('on',!!cs.hood);
+  if(!nearEng&&cs.zoom){cs.zoom=0;zoomShow(false)}}
+function zoomTick(){if(!cs.zoom)return;const e=clamp((rpm-850)/4500,0,1.3),a=1+e*7,im=$id('mzi');im.style.transform='translate('+(Math.sin(t*61)*a*.5+Math.sin(t*37)*a*.4).toFixed(2)+'px,'+(Math.sin(t*53)*a*.6+Math.sin(t*29)*a*.3).toFixed(2)+'px) scale('+(1.02+e*.015*Math.sin(t*44)).toFixed(4)+')';$id('mzt').textContent=Math.round(rpm/10)*10+' rpm'+(key.a?'':'  ·  segure ACELERAR')}
+function zoomShow(on){$id('mz').hidden=!on;$id('tz').classList.toggle('on',!!on)}
+$id('td').onclick=()=>{if(foot){cs.door=cs.door?0:1}};
+$id('tc').onclick=()=>{if(foot){cs.hood=cs.hood?0:1;if(!cs.hood){cs.zoom=0;zoomShow(false)}}};
+$id('tz').onclick=()=>{if(foot&&cs.hood){cs.zoom=cs.zoom?0:1;zoomShow(!!cs.zoom)}};
+$id('mzx').onclick=()=>{cs.zoom=0;zoomShow(false)};
+addEventListener('keydown',e=>{if(e.repeat||!foot)return;if(e.key==='p'||e.key==='P')$id('td').click();if(e.key==='k'||e.key==='K')$id('tc').click();if(e.key==='v'||e.key==='V')$id('tz').click()});
 function toggleFoot(){
   if(!WORLD||!wInit||!World3D.ready)return;
   if(!foot){
@@ -427,20 +445,45 @@ function toggleFoot(){
     pcar={x:wx,z:wz,hd,gy};const lx=Math.cos(hd),lz=-Math.sin(hd);
     let ok=false;for(const k of [.07,-.07,.1,-.1]){const x=wx+lx*k,z=wz+lz*k;if(footOk(x,z)){wx=x;wz=z;ok=true;break}}
     if(!ok){footMsg=2;footTxt='sem espaço para descer aqui';pcar=null;return}
-    foot=true;spd=0;vl=0;om=0;walkV=0;Trafego.extra={x:pcar.x,z:pcar.z,hd:pcar.hd,ty:Trafego.TYPES[0],col:[.95,.42,.08],v:0,brake:0}
+    foot=true;spd=0;vl=0;om=0;walkV=0;Trafego.extra=null;cs.door=1;cs.hood=0;cs.zoom=0
   }else{
     if(Math.hypot(wx-pcar.x,wz-pcar.z)>.14){footMsg=2;footTxt='chegue mais perto do carro';return}
+    if(cs.hood){footMsg=2;footTxt='feche o capô antes de entrar';return}
+    cs.door=0;cs.zoom=0;zoomShow(false);
     wx=pcar.x;wz=pcar.z;hd=pcar.hd;gy=pcar.gy;foot=false;pcar=null;Trafego.extra=null;spd=0;vl=0;om=0}
   const b=document.getElementById('tp');b.classList.toggle('on',foot);b.setAttribute('aria-pressed',foot)}
 let footTxt='';
+// ---- sprites (atlas img/trafego-carros.png + img/atores.json): Honda laranja parado e personagem a pe
+const UPX=.0356/60.5;                                   // unidades do mundo por pixel do atlas (carro 3,9 m = 236 px)
+function viewIdx(x,z,h0){const e=World3D.eye,dx=e[0]-x,dz=e[2]-z,s=Math.sin(h0),co=Math.cos(h0),a=dx*s+dz*co,b=-dx*co+dz*s;return (Math.round(Math.atan2(b,a)/(Math.PI/4))+8)%8}   // 0 frente .. 4 traseira (como o transito)
+function sprAt(nm,x,y,z,shift){const r=ATOR&&ATOR.rects[nm];if(!r)return false;const e=World3D.eye;let dx=x-e[0],dz=z-e[2];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  World3D.sprite(x-dz*shift*UPX,y,z+dx*shift*UPX,r[2]*UPX,r[3]*UPX,r[0],r[1],r[2],r[3]);return true}
+const HV=['h_180','h_135','h_90','h_45','h_0','h_315','h_270','h_225'];
+function drawHonda(){
+  const W3=World3D;if(!W3.sprReady||!ATOR||!pcar)return false;
+  const k=viewIdx(pcar.x,pcar.z,pcar.hd);let nm=HV[k],sh=0,m=ATOR.meta;
+  if(k===5){nm=cs.door&&cs.hood?'h_315_porta_capo':cs.door?'h_315_porta':cs.hood?'h_315_capo':'h_315';const r=ATOR.rects[nm];sh=r[2]/2-m.bc315}
+  else if(k===0){if(cs.hood)nm='h_180_capo';const r=ATOR.rects[nm];sh=r[2]/2-m.bc180}
+  else if(k===6||k===7||k===1||k===2||k===3||k===4){const r=ATOR.rects[nm];sh=0}
+  // motor ligado: o carro parado balanca um pouquinho (mais com o giro alto)
+  const e=clamp((rpm-850)/3500,0,1.4),T=t,bob=(Math.sin(T*47)*.45+Math.sin(T*31.7)*.35+Math.sin(T*13.1)*.2)*(.00045+.0011*e),sx=Math.sin(T*37.3)*(.0005+.0016*e);
+  const hh=W3.height(pcar.x,pcar.z,pcar.gy+.025,.06),y=(hh===null?pcar.gy:hh)+bob;
+  return sprAt(nm,pcar.x,y,pcar.z,sh+sx/UPX)}
+const CHF={t:[0,1,2,3,4,5,6,7]};
 function drawActor(){
+  const W3=World3D;if(!W3.sprReady||!ATOR){drawBlocks();return}
+  drawHonda();
+  const k=viewIdx(wx,wz,hd),moving=Math.abs(walkV)>.15,dirn=walkV<0?-1:1;
+  let set='costas',idle=0,walk=[1,2,3,4,5,6,7];
+  if(k===0||k===1||k===7){set='fre';idle=0;walk=[1,2,3,4,5,6,7]}
+  else if(k===2){set='esq';idle=3;walk=[0,1,2,4,5,6]}
+  else if(k===6){set='dir';idle=1;walk=[1,2,3,4,5,7]}
+  let f=idle;if(moving){const n=walk.length,i=Math.floor(walkP*1.6)%n;f=walk[dirn>0?i:n-1-i]}
+  const hh=W3.height(wx,wz,gy+.03,.04);sprAt('c_'+set+'_'+f,wx,hh===null?gy:hh,wz,0)}
+function drawBlocks(){
   const W3=World3D,s=Math.sin(hd),c=Math.cos(hd),mv=Math.min(1,Math.abs(walkV)/1.5),sw=Math.sin(walkP)*.012*mv;
   const B=(f,l,y,hl,hh,hw,r,g,b)=>W3.box(wx+s*f-c*l,gy+y,wz+c*f+s*l,hl,hh,hw,hd,r,g,b,0);
-  B(sw,.0065,.018,.0055,.018,.0055,.15,.2,.4);B(-sw,-.0065,.018,.0055,.018,.0055,.15,.2,.4);        // pernas
-  B(sw,.0065,.003,.0075,.003,.0058,.08,.08,.09);B(-sw,-.0065,.003,.0075,.003,.0058,.08,.08,.09);      // tenis
-  B(0,0,.0455,.0075,.0185,.0115,.85,.4,.1);                                                           // jaqueta
-  B(-sw*.9,.0165,.045,.0045,.0165,.0045,.8,.37,.09);B(sw*.9,-.0165,.045,.0045,.0165,.0045,.8,.37,.09); // bracos
-  B(0,0,.0685,.0078,.0085,.0078,.9,.7,.55);B(-.0025,0,.0715,.0082,.0075,.0088,.1,.07,.05)}             // cabeca e cabelo
+  B(sw,.0065,.018,.0055,.018,.0055,.15,.2,.4);B(-sw,-.0065,.018,.0055,.018,.0055,.15,.2,.4);B(0,0,.0455,.0075,.0185,.0115,.85,.4,.1);B(0,0,.0685,.0078,.0085,.0078,.9,.7,.55)}
 // ---- minimapa (GPS): rua, calcada/grama, predios; gira com o carro; toque no botao muda o zoom
 let MMS=64,mmC=document.createElement('canvas'),mmX,mmI,mmBig=false,mmFr=0,mmFollow=true,mmCx=0,mmCz=0,mmBz=3,mmDrag=null;
 const MMBU=[.15,.3,.6,1.2,2.4];
@@ -545,7 +588,16 @@ function torqueK(){
   const kick=1+1.1*TB.kick;                              // chute quando a turbina entra
   return na*turbo*kick*(1-.06*sst(7000,7700,rpm));       // cai um pouco perto do corte
 }
+const PK={next:2.5,burst:0,lvl:0};
+function parkedEngine(dt){   // jogador a pe: motor ligado, giro oscila; de vez em quando uma aceleradinha; com a lupa aberta ele acelera pelo pedal
+  gear=0;shiftT=0;pend.d=0;const base=900+ID.a*65+ID.b*35+ID.puff*55-12;let tgt=base,rev=0;
+  PK.next-=dt;if(PK.next<0&&!cs.zoom){PK.burst=.7+Math.random()*1.1;PK.lvl=.22+Math.random()*.6;PK.next=3.5+Math.random()*7}
+  if(PK.burst>0){PK.burst-=dt;rev=PK.lvl*Math.sin(Math.min(1,PK.burst/1.1)*Math.PI/2);tgt=Math.max(tgt,900+rev*5000)}
+  if(cs.zoom&&key.a){rev=pedalLvl;tgt=Math.max(tgt,900+pedalLvl*5300)}
+  rpm+=(tgt-rpm)*Math.min(1,dt*(tgt>rpm?8:3));rpm=clamp(rpm,850,RPMHI+60);
+  thr+=((rev>.05?clamp(rev,.3,1):0)-thr)*Math.min(1,dt*8);thrPrev=thr}
 function engine(dt){
+  if(foot){parkedEngine(dt);if(A&&A.ready)audioUpdate();return}
   const v=vkmh();
   thr+=((key.a&&!key.b?PD:0)-thr)*Math.min(1,dt*8);
   if(pend.d){pend.age+=dt;if(shiftT<=0&&((view==='cab'&&ckReady)?hw>.82&&pend.age>.12:pend.age>.2)||pend.age>.8&&shiftT<=0)commitShift()}
@@ -589,8 +641,14 @@ function initAudio(){
   A={ready:false,L:{},B:{}};
   const names=['idle','s0','s1','s2','s3','s4','s5','s6','s7','f_acc','f_lim','cut','f_shift','f_blip','f_pop','f_blow','f_apito','f_bf0','f_bf1','f_bf2','f_bf3','v0','v1','v2','v3','v4','idle3','rev_a','rev_b','f_shift2'];
   Promise.all(names.map(n=>fetch('audio/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{A.B[n]=buf}))).then(()=>{
-    A.lp=AC.createBiquadFilter();A.lp.type='lowpass';A.lp.frequency.value=16000;A.lp.connect(AC.destination);
-    A.mst=AC.createGain();A.mst.gain.value=1;A.mst.connect(A.lp);
+    A.lp=AC.createBiquadFilter();A.lp.type='lowpass';A.lp.frequency.value=16000;
+    A.ls=AC.createBiquadFilter();A.ls.type='lowshelf';A.ls.frequency.value=140;A.ls.gain.value=0;       // corpo/grave quando o capo esta aberto
+    A.lp2=AC.createBiquadFilter();A.lp2.type='lowpass';A.lp2.frequency.value=20000;A.lp2.Q.value=.5;   // distancia / capo fechado
+    A.pan=AC.createStereoPanner();A.og=AC.createGain();A.sp=A.ls;
+    A.lp.connect(A.ls);A.ls.connect(A.lp2);A.lp2.connect(A.pan);A.pan.connect(A.og);A.og.connect(AC.destination);
+    {const ws=AC.createWaveShaper(),N=1024,cv=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1;cv[i]=Math.tanh(3.2*x)*.8}ws.curve=cv;ws.oversample='2x';   // 'sujo, bruto': saturacao em paralelo
+      A.dg=AC.createGain();A.dg.gain.value=0;A.mstTap=ws;ws.connect(A.dg);A.dg.connect(A.ls)}
+    A.mst=AC.createGain();A.mst.gain.value=1;A.mst.connect(A.lp);A.mst.connect(A.mstTap);
     for(const n of names.slice(0,11)){
       const src=AC.createBufferSource();src.buffer=A.B[n];src.loop=true;
       const g=AC.createGain();g.gain.value=0;src.connect(g);g.connect(A.mst);src.start();A.L[n]={src,g};
@@ -614,7 +672,7 @@ function sampleOnce(n,vol,rate,dur,fade,glide){   // toca um trecho do audio del
   const src=AC.createBufferSource();src.buffer=A.B[n];src.playbackRate.value=rate||1;const g=AC.createGain(),T=AC.currentTime;let d=Math.min(dur||9,src.buffer.duration/(rate||1));
   if(glide){d=src.buffer.duration/((rate||1)*.88);src.playbackRate.setValueAtTime((rate||1)*.68,T);src.playbackRate.exponentialRampToValueAtTime((rate||1)*1.1,T+d*.85)}   // comeca grosso e vai afinando
   g.gain.setValueAtTime(vol,T);if(dur){g.gain.setValueAtTime(vol,T+d*.6);g.gain.linearRampToValueAtTime(0,T+d)}else if(fade){g.gain.setValueAtTime(vol,T+d*.3);g.gain.exponentialRampToValueAtTime(.001,T+d)}
-  src.connect(g);g.connect(AC.destination);src.start(T,0,dur?dur*(rate||1):undefined);return {src,g,d}}
+  src.connect(g);g.connect(A.sp||AC.destination);src.start(T,0,dur?dur*(rate||1):undefined);return {src,g,d}}
 function revBlip(lvl){   // pisadinha no acelerador com o carro parado: audio real do Civic (duas pisadas diferentes), motor sintetico abaixa enquanto toca
   if(!A||!A.ready||!soundOn)return;const T=AC.currentTime;if(T-revT<.22)return;revT=T;
   if(revSrc){try{revSrc.g.gain.cancelScheduledValues(T);revSrc.g.gain.setTargetAtTime(0,T,.03)}catch(e){}}
@@ -622,7 +680,7 @@ function revBlip(lvl){   // pisadinha no acelerador com o carro parado: audio re
 let BFB=null;
 function bfBus(){   // estouros/alivio: seco + eco (delay com realimentacao) + reverb de rua longa (cauda sintetica so de efeito, sem criar som novo)
   if(!BFB){BFB=AC.createDynamicsCompressor();BFB.threshold.value=-10;BFB.ratio.value=8;BFB.attack.value=.001;BFB.release.value=.12;
-    const o=AC.createGain();o.gain.value=1.25;BFB.connect(o);o.connect(AC.destination);
+    const o=AC.createGain();o.gain.value=1.25;BFB.connect(o);o.connect(A.sp||AC.destination);
     const d=AC.createDelay(1);d.delayTime.value=.23;const fb=AC.createGain();fb.gain.value=.5;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
     BFB.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);const ew=AC.createGain();ew.gain.value=.7;lp.connect(ew);ew.connect(AC.destination);
     const n=AC.sampleRate*2.8|0,ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}
@@ -653,6 +711,15 @@ function oneShot(n,vol){
   const src=AC.createBufferSource();src.buffer=A.B[n];const g=AC.createGain();g.gain.value=vol;
   src.connect(g);g.connect(n==='f_blow'?bfBus():AC.destination);src.start();
 }
+function spatialAudio(T){   // estereo/distancia/capo: so quando a pe ao lado do carro ligado
+  let pan=0,gain=1,cut=20000,shelf=0,dirt=0;
+  if(foot&&pcar){
+    const ep=enginePt(),dx=ep[0]-wx,dz=ep[1]-wz,d=Math.hypot(dx,dz)+1e-4,rx=-Math.cos(hd),rz=Math.sin(hd);
+    const f=[Math.sin(pcar.hd),Math.cos(pcar.hd)],front=Math.max(0,((wx-ep[0])*f[0]+(wz-ep[1])*f[1])/d),open=cs.hood?1:0,close=clamp(1.25-d/.35,0,1);
+    pan=clamp((dx*rx+dz*rz)/d*clamp(d/.07,0,1),-1,1);gain=1/(1+Math.pow(d/.15,1.35));
+    let pres=open*(.3+.7*front)*close;if(cs.zoom){pres=1;pan=0;gain=1.3}
+    gain*=open?1+.9*pres:.65;cut=(open?3800+14000*pres:1500+3500*close)*clamp(1.15-d*1.3,.3,1);shelf=8*pres;dirt=.55*pres}
+  A.pan.pan.setTargetAtTime(pan,T,.06);A.og.gain.setTargetAtTime(gain,T,.1);A.lp2.frequency.setTargetAtTime(cut,T,.1);A.ls.gain.setTargetAtTime(shelf,T,.15);A.dg.gain.setTargetAtTime(dirt,T,.15)}
 function audioUpdate(){
   const T=AC.currentTime,on=soundOn?1:0;
   while(BFQ.length&&BFQ[0].t<=T){const q=BFQ.shift();if(on)bfPop(q.v)}
@@ -695,7 +762,7 @@ function audioUpdate(){
     A.L[k].g.gain.setTargetAtTime(w[k]*duckK(T)*(idle?on*(thr>.3?.6:1):m),T,.03);
     if(rt[k])A.L[k].src.playbackRate.setTargetAtTime(rt[k],T,.05);
   }
-  A.lp.frequency.setTargetAtTime(2200+thr*13800,T,.08);
+  A.lp.frequency.setTargetAtTime(2200+thr*13800,T,.08);spatialAudio(T);
   if(A.wh){   // assobio: tom e volume acompanham a pressao da turbina (curva de altura medida no assobio que ele enviou: 2,2 kHz -> 5,3 kHz)
     const b=clamp(TB.b,0,1),X=[0,.15,.3,.45,.6,.75,.9,1],Y=[.60,.74,.85,1,1.15,1.39,1.48,1.48];let j=0;while(j<6&&b>X[j+1])j++;
     const rate=Y[j]+(Y[j+1]-Y[j])*(b-X[j])/(X[j+1]-X[j]);
@@ -1241,7 +1308,7 @@ document.getElementById('stage').addEventListener('pointerdown',e=>{
 
 // ---------- loop ----------
 function step(dt){
-  t+=dt;dtLast=dt;update(dt);cabUpdate(dt);
+  t+=dt;dtLast=dt;update(dt);cabUpdate(dt);zoomTick();
   for(const d of RAIN){d.y+=d.v*dt;d.x-=d.v*dt*.18;if(d.y>H){d.y=-8;d.x=Math.random()*W*1.2}if(d.x<0)d.x+=W}
 }
 let last=performance.now();

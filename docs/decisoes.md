@@ -178,3 +178,10 @@
 - Mãos giram (roll) junto com o ângulo do volante e seguem o aro; braço estica do ombro fixo (limbDraw).
 - Câmera interna volta à altura normal; visibilidade da rua por deslocamento de lente vertical (`cam.sh`, world3d.js), sem inclinar o carro.
 - Mãos v2: cada sprite de braço separado em braço (_a, estica do ombro fixo até o pulso) e mão (_h, luva+relógio, gira rígida com o volante por cima do aro). Script: ferramentas/arte2d/separar_maos.py.
+
+## A pé + carro parado em sprite + motor (15/12)
+- Personagem a pé: sprites dele (costas/perfil/frente) no atlas img/trafego-carros.png (linhas abaixo dos carros NPC); ciclo de caminhada por ângulo da câmera (hoje a câmera fica atrás: usa as costas). Blocos só como reserva.
+- Honda laranja parado: 8 vistas + estados porta aberta / capô aberto (vista traseira 3/4 esquerda) e capô aberto (frente). Outros ângulos com capô aberto ainda caem na vista normal (faltam sprites).
+- Botões: porta (P), capô (K), lupa (V) perto do carro. Lupa mostra img/motor.jpg com tremor e rpm; acelerar = pedal.
+- Motor ligado parado: rpm oscila + aceleradinhas aleatórias; áudio estéreo (pan/volume/filtro por distância e direção; capô aberto = mais grave, mais presença e saturação "sujo").
+- Ferramenta: ferramentas/arte2d/montar_atlas_atores.py (usa ferramentas/arte2d/_atlas_base.png = atlas original só dos NPC).
